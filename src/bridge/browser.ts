@@ -1,14 +1,16 @@
 import type { ProviderReport } from "../core/snapshot";
-import { SCENARIOS, type ScenarioName, scenarioReports } from "./scenarios";
-import type { Bridge, Settings } from "./types";
+import { SCENARIOS, type ScenarioName, scenarioLocalUsage, scenarioReports } from "./scenarios";
+import type { Bridge, Settings, StatuslineState } from "./types";
 
 /**
  * Development host for `npm run dev` in a plain browser. Query parameters:
  * `scenario` (see `SCENARIOS`), `codex=off`, `more` (adds Cursor and
  * Antigravity), `pins`, `locale` (for example `he`) and
  * `now` (an ISO instant, for reproducible screenshots), `update` (a
- * version to offer, for example `0.2.0`) and `accounts` (adds a second
- * Claude account, "Praca"). Refresh cycles
+ * version to offer, for example `0.2.0`), `accounts` (adds a second
+ * Claude account, "Praca"), `local=off` (no session files on this
+ * computer, so no projects or hours) and `statusline` (`other` for a
+ * status line of the user's own, `none` without Claude Code). Refresh cycles
  * through a small change so motion can be checked without the app.
  */
 export function createBrowserBridge(): Bridge {
@@ -44,6 +46,10 @@ export function createBrowserBridge(): Bridge {
   const offered = params.get("update");
   const update = offered ? { version: offered, currentVersion: __APP_VERSION__ } : null;
   let launchAtLogin = true;
+  // `statusline=other` shows a status line of the user's own; `statusline=none` no Claude Code.
+  const statusline = params.get("statusline");
+  let statuslineState: StatuslineState =
+    statusline === "other" ? "other" : statusline === "none" ? "unavailable" : "off";
   let refreshes = 0;
   const reportListeners = new Set<(reports: ProviderReport[]) => void>();
   const settingsListeners = new Set<(settings: Settings) => void>();
@@ -144,6 +150,26 @@ export function createBrowserBridge(): Bridge {
     onUpdate: () => Promise.resolve(() => {}),
     async installUpdate() {
       console.info("[update] would install", update?.version);
+    },
+
+    localUsage: (providerId) =>
+      Promise.resolve(
+        params.get("local") === "off"
+          ? null
+          : scenarioLocalUsage(
+              reports.find((report) => report.providerId === providerId),
+              now(),
+            ),
+      ),
+
+    statuslineState: () => Promise.resolve(statuslineState),
+    async setStatusline(enabled) {
+      if (statuslineState === "on" || statuslineState === "off")
+        statuslineState = enabled ? "on" : "off";
+      return statuslineState;
+    },
+    async publishStatusline(lines, paused) {
+      if (statuslineState === "on") console.info("[status line]", lines, paused);
     },
 
     async openUsagePage(providerId) {

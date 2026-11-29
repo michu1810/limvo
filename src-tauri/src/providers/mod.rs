@@ -44,10 +44,16 @@ pub trait UsageProvider: Send + Sync {
     fn fetch<'a>(&'a self, http: &'a reqwest::Client) -> FetchFuture<'a>;
 
     /// Folders the service's own tools write to while the user works with
-    /// them. Changes there make the adaptive schedule read sooner. Files are
-    /// watched, never opened.
+    /// them. Changes there make the adaptive schedule read sooner. The watch
+    /// only notices that files changed; it never opens them.
     fn activity_paths(&self) -> Vec<PathBuf> {
         Vec::new()
+    }
+
+    /// The session files this account's coding tool keeps on this computer,
+    /// for the split of work by project. See [`crate::local_usage`].
+    fn local_sessions(&self) -> Option<crate::local_usage::Source> {
+        None
     }
 }
 

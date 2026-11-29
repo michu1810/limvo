@@ -123,6 +123,12 @@ impl UsageProvider for ClaudeProvider {
             .into_iter()
             .collect()
     }
+
+    /// The same transcripts, read for the token counts of each response.
+    fn local_sessions(&self) -> Option<crate::local_usage::Source> {
+        self.folder()
+            .map(|dir| crate::local_usage::Source::ClaudeCode(dir.join("projects")))
+    }
 }
 
 async fn fetch(

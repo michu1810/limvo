@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { bridge, PRIMARY_PROVIDER, type Settings } from "../../bridge";
+import type { WindowHistory } from "../../core/history";
 import { budgetWorthShowing } from "../../core/pace";
 import { pinnedLimits, visibleReports } from "../../core/pins";
 import type { ProviderReport } from "../../core/snapshot";
@@ -7,23 +8,27 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { planAttribute, useNow, useShowCount } from "../hooks";
 import { SettingsIcon } from "../icons";
 import { ProviderMark } from "../ProviderMark";
+import { statusLines } from "../statusLine";
 import { useAlerts } from "../useAlerts";
+import { useLocalUsage } from "../useLocalUsage";
 import { useWeekHistory } from "../useWeekHistory";
 import { useWidgetCard } from "../useWidgetCard";
 import { AccountHint } from "./AccountHint";
+import { ActivityPanel } from "./ActivityPanel";
 import { Breakdown, OtherLimits } from "./Details";
 import { Headline } from "./Headline";
 import { LanguagePanel } from "./LanguagePanel";
 import { PastPeriods } from "./PastPeriods";
+import { Projects } from "./Projects";
 import { ProviderTabs } from "./ProviderTabs";
 import { SettingsPanel } from "./SettingsPanel";
 import { StateNotice } from "./StateNotice";
 import { UpdateBanner } from "./UpdateBanner";
 
-type View = "usage" | "settings" | "language";
+type View = "usage" | "settings" | "language" | "activity";
 
 /** Depth of each view, so moving deeper slides forward and going back slides back. */
-const DEPTH: Record<View, number> = { usage: 0, settings: 1, language: 2 };
+const DEPTH: Record<View, number> = { usage: 0, settings: 1, activity: 1, language: 2 };
 const TAB_KEY = "limvo.tab";
 
 export function Flyout({
@@ -41,6 +46,8 @@ export function Flyout({
   const [languageFrom, setLanguageFrom] = useState<View>("usage");
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState(() => readTab());
+  // Bumped when the status line is turned on, so its first line is saved at once.
+  const [statuslineTurns, setStatuslineTurns] = useState(0);
   const root = useFitToContent();
 
   const visible = visibleReports(reports);
@@ -50,10 +57,15 @@ export function Flyout({
     visible[0] ??
     reports[0];
 
-  useTrayTexts(reports, settings, now);
-  useWidgetCard(reports, now);
-  useAlerts(reports, settings);
   const histories = useWeekHistory(reports);
+  useTrayTexts(reports, settings, now);
+  useStatusline(reports, histories, now, statuslineTurns);
+  useWidgetCard(reports, now);
+  useAlerts(reports, settings, histories);
+  const localUsage = useLocalUsage(report, shown);
+
+  // The activity view needs the session files' answer; without it, the readings.
+  const current: View = view === "activity" && !localUsage ? "usage" : view;
 
   const go = (next: View) => {
     setDirection(DEPTH[next] >= DEPTH[view] ? "forward" : "back");
@@ -104,20 +116,26 @@ export function Flyout({
       aria-busy={report.state === "loading" || refreshing}
     >
       <div
-        key={`${view}:${shown}:${report.providerId}`}
+        key={`${current}:${shown}:${report.providerId}`}
         className="view"
         data-direction={direction}
       >
-        {view === "settings" && (
+        {current === "settings" && (
           <SettingsPanel
             settings={settings}
             reports={reports}
             onBack={back}
             onLanguage={openLanguage}
+            onStatusline={() => setStatuslineTurns((turns) => turns + 1)}
           />
         )}
-        {view === "language" && <LanguagePanel chosen={settings?.locale ?? null} onClose={back} />}
-        {view === "usage" && (
+        {current === "language" && (
+          <LanguagePanel chosen={settings?.locale ?? null} onClose={back} />
+        )}
+        {current === "activity" && localUsage && (
+          <ActivityPanel usage={localUsage} window={snapshot?.headline ?? null} onBack={back} />
+        )}
+        {current === "usage" && (
           <>
             {visible.length > 1 && (
               <ProviderTabs
@@ -167,6 +185,14 @@ export function Flyout({
             )}
             <AccountHint report={report} reports={visible} now={now} onSelect={selectTab} />
             {snapshot && <Breakdown rows={snapshot.breakdown} replay={shown} />}
+            {snapshot?.headline && (
+              <Projects
+                usage={localUsage}
+                window={snapshot.headline}
+                replay={shown}
+                onDetails={() => go("activity")}
+              />
+            )}
             {snapshot && (
               <OtherLimits
                 windows={snapshot.windows}
@@ -262,6 +288,37 @@ function useTrayTexts(reports: ProviderReport[], settings: Settings | null, now:
   useEffect(() => {
     bridge.localizeTray({ tooltip, refresh, quit });
   }, [tooltip, refresh, quit, locale]);
+}
+
+/** The status line is saved again at least this often, so a steady reading never looks stale. */
+const STATUSLINE_HEARTBEAT_MS = 10 * 60_000;
+
+/**
+ * Words Claude Code's status line for the host, which saves it while the
+ * status line is on. Sent again whenever the words change, when the status
+ * line is turned on, and every ten minutes while nothing changes, since the
+ * command takes a line older than 45 minutes for an app that stopped.
+ */
+function useStatusline(
+  reports: ProviderReport[],
+  histories: Readonly<Record<string, WindowHistory>>,
+  now: Date,
+  turns: number,
+) {
+  const i18n = useI18n();
+  const lines = statusLines(visibleReports(reports), now, i18n, histories);
+  const paused = i18n.t("statusPaused");
+  const key = JSON.stringify([lines, paused]);
+  const beat = Math.floor(now.getTime() / STATUSLINE_HEARTBEAT_MS);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the lines and the pause text.
+  useEffect(() => {
+    // Before the first reading there is nothing to say; the saved line stays as it was.
+    if (lines.length === 0) return;
+    bridge.publishStatusline(lines, paused).catch(() => {
+      // Saving can fail; the next change or heartbeat tries again.
+    });
+  }, [key, beat, turns]);
 }
 
 /** Windows cuts tray tooltips at this many characters. */

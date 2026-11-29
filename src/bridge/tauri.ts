@@ -6,8 +6,9 @@ import {
   requestPermission,
   sendNotification,
 } from "@tauri-apps/plugin-notification";
+import type { LocalUsage } from "../core/localUsage";
 import type { ProviderReport } from "../core/snapshot";
-import type { AvailableUpdate, Bridge, HostInfo, Settings, Theme } from "./types";
+import type { AvailableUpdate, Bridge, HostInfo, Settings, StatuslineState, Theme } from "./types";
 
 /** Event names shared with `src-tauri/src/events.rs`. */
 const REPORT_EVENT = "report-updated";
@@ -71,6 +72,10 @@ export const tauriBridge: Bridge = {
   onUpdate: (listener) => listen<AvailableUpdate>(UPDATE_EVENT, (event) => listener(event.payload)),
   installUpdate: () => invoke("install_update"),
 
+  localUsage: (providerId) => invoke<LocalUsage | null>("local_usage", { providerId }),
+  statuslineState: () => invoke<StatuslineState>("statusline_state"),
+  setStatusline: (enabled) => invoke<StatuslineState>("set_statusline", { enabled }),
+  publishStatusline: (lines, paused) => invoke("publish_statusline", { lines, paused }),
   openUsagePage: (providerId) => invoke("open_usage_page", { providerId }),
   fitFlyout: (height) => invoke("fit_flyout", { height }),
   fitStrip: (width) => invoke("fit_strip", { width }),

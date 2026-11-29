@@ -112,5 +112,41 @@ export const de: LocaleDefinition = {
     accountErrorDuplicate: "Dieses Konto ist schon hinzugefügt.",
     accountErrorNoSignIn:
       "In diesem Ordner ist keine {service}-Anmeldung. Melde dich dort zuerst an.",
+    projectsWeekly: "Projekte diese Woche",
+    projectsMonthly: "Projekte diesen Monat",
+    projectsPeriod: "Projekte dieser Sitzung",
+    projectsSource: "{tool} · lokal",
+    projectsHint:
+      "Deine Arbeit mit {tool} auf diesem Computer, nach Projekt und nach Modell gewichtet. Chats im Browser oder auf anderen Geräten zählen nicht mit.",
+    projectsRest: "{count} weitere",
+    projectUnknown: "Ohne Ordner",
+    shareUnderOne: "<{percent}",
+    statuslineSwitch: "Statuszeile in Claude Code",
+    statuslineHint: "Dein Limit und Tempo unter der Eingabe in Claude Code",
+    statuslineOther:
+      "Du hast in Claude Code schon eine eigene Statuszeile. Limvo lässt sie, wie sie ist.",
+    statuslineUnreadable:
+      "Die settings.json von Claude Code ist nicht lesbar, daher ändert Limvo sie nicht.",
+    statusPaused: "Limvo läuft nicht",
+    statusRunsOut: "leer {when}",
+    statusResets: "Reset {when}",
+    statusSession: "5 Std. {percent}",
+    todayLabel: "Heute",
+    todayOf: "{used} von {planned}",
+    todayHint:
+      "Verbrauch seit Mitternacht, verglichen mit einem gleichmäßigen Anteil dessen, was zu Tagesbeginn vom Limit übrig war.",
+    notifyTodayTitle: "{window}: Tagesanteil aufgebraucht",
+    notifyTodayBody: "Heute {used}, der gleichmäßige Anteil war {planned}.",
+    statusToday: "heute {used}/{planned}",
+    chartPreviousWeekly: "Letzte Woche zu diesem Zeitpunkt: {percent}",
+    chartPreviousMonthly: "Letzten Monat zu diesem Zeitpunkt: {percent}",
+    activityOpen: "Stunden und Modelle",
+    activityTitle: "Aktivität in {tool}",
+    activityHours: "Wann du arbeitest",
+    activityHoursSpan: "Letzte 2 Wochen",
+    activityPeak: "Am meisten: {when}",
+    activityEmpty: "In den letzten 2 Wochen wurde auf diesem Computer keine Arbeit erfasst.",
+    statuslineUnsafe:
+      "Der Ordner von Limvo enthält Zeichen, die eine Shell als Befehl lesen könnte, daher fügt Limvo keinen hinzu.",
   },
 };

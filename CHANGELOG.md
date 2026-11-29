@@ -6,6 +6,29 @@ All notable changes to Limvo are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Projects this week: under the split by product, which projects your
+  Claude Code or Codex work went into this period, from the session files
+  those tools keep on this computer, weighted by model. Only token counts,
+  models, times and folder names are read; the conversations are skipped.
+- Hours and models: a map of when you work over the last two weeks, by
+  weekday and hour, and every project of the period with the models it ran
+  on.
+- Today's share: for a weekly or monthly limit, how much you used since
+  midnight against an even share of what was left when the day started,
+  with one notification a day when it is used up while the pace is tight.
+- The previous period's curve behind the chart, with where it stood at the
+  same point.
+- Claude Code's status line: a switch in the settings puts the limit, the
+  pace, today's share and the reset under the prompt of Claude Code. A
+  status line of your own is never replaced.
+
+### Changed
+
+- A period with many readings is thinned out instead of losing its start,
+  so the chart always spans the whole period.
+
 ## [0.5.2] - 2026-11-12
 
 ### Changed

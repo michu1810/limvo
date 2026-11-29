@@ -1,6 +1,8 @@
+import type { CSSProperties } from "react";
 import type { WindowHistory } from "../../core/history";
 import { budgetWorthShowing, computePace, limitReachedAt } from "../../core/pace";
 import type { PlanBadge, UsageWindow } from "../../core/snapshot";
+import { type DayPlan, dayPlan } from "../../core/today";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { MessageKey } from "../../i18n/resolve";
 import { headlineLabel, PACE_MESSAGE } from "../labels";
@@ -40,6 +42,7 @@ export function Headline({
   const pace = computePace(window, now);
   const runsOutAt = limitReachedAt(window, now);
   const budget = budgetWorthShowing(window, now);
+  const today = compact ? null : dayPlan(window, history, now);
   const resetsAt = window.resetsAt ? new Date(window.resetsAt) : null;
   const remaining = resetsAt ? resetsAt.getTime() - now.getTime() : null;
   const label = headlineLabel(window, i18n);
@@ -109,6 +112,7 @@ export function Headline({
           {t("forecastLimitAt", { when: format.weekdayTime(runsOutAt) })}
         </p>
       )}
+      {today && <Today plan={today} />}
       {!compact && budget && resetsAt && (
         <p className="budget" data-hot={pace?.status === "running_hot" || undefined}>
           <span className="budget__label">
@@ -130,5 +134,29 @@ export function Headline({
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * Today's use against an even share of what was left at midnight. The bar
+ * fills up to the share and turns to the warning colour past it.
+ */
+function Today({ plan }: { plan: DayPlan }) {
+  const { t, format } = useI18n();
+  const over = plan.used > plan.planned;
+  const filled = plan.planned > 0 ? Math.min(1, plan.used / plan.planned) : 1;
+  return (
+    <p className="today" data-over={over || undefined} title={t("todayHint")}>
+      <span className="today__label">{t("todayLabel")}</span>
+      <span className="today__track" aria-hidden="true">
+        <span className="today__fill" style={{ "--today": filled } as CSSProperties} />
+      </span>
+      <span className="today__value">
+        {t("todayOf", {
+          used: format.percentTenths(plan.used),
+          planned: format.percentTenths(plan.planned),
+        })}
+      </span>
+    </p>
   );
 }

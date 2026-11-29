@@ -158,6 +158,72 @@ export interface Messages {
   accountErrorDuplicate: string;
   /** Placeholder `{service}`. */
   accountErrorNoSignIn: string;
+
+  /** Title of the split of this week's local work by project. */
+  projectsWeekly: string;
+  projectsMonthly: string;
+  /** For a five-hour session. */
+  projectsPeriod: string;
+  /** Where the split comes from. Placeholder `{tool}`: "Claude Code" or "Codex". */
+  projectsSource: string;
+  /** Tooltip that explains the split. Placeholder `{tool}`. */
+  projectsHint: string;
+  /** The projects folded into one row. Placeholder `{count}`. */
+  projectsRest: string;
+  /** A project whose session recorded no folder. */
+  projectUnknown: string;
+  /** A share below one percent. Placeholder `{percent}` is "1%". */
+  shareUnderOne: string;
+
+  /** Switch that puts the reading in Claude Code's status line. */
+  statuslineSwitch: string;
+  statuslineHint: string;
+  /** The user already has a status line of their own. */
+  statuslineOther: string;
+  /** Claude Code's settings file is not plain JSON Limvo can safely rewrite. */
+  statuslineUnreadable: string;
+  /** In Claude Code's status line when Limvo has no current reading. */
+  statusPaused: string;
+  /** Status line part. Placeholder `{when}`, for example "Mon 07:21". */
+  statusRunsOut: string;
+  /** Status line part. Placeholder `{when}`. */
+  statusResets: string;
+  /** Status line part: the five-hour session. Placeholder `{percent}`. */
+  statusSession: string;
+
+  /** Label of today's use against its share of the limit. */
+  todayLabel: string;
+  /** Placeholders `{used}` and `{planned}` are percentages, for example "6.2% of 5.1%". */
+  todayOf: string;
+  /** Tooltip that explains today's share. */
+  todayHint: string;
+  /** Placeholder `{window}`, the limit's name. */
+  notifyTodayTitle: string;
+  /** Placeholders `{used}` and `{planned}`. */
+  notifyTodayBody: string;
+  /** Status line part. Placeholders `{used}` and `{planned}`. */
+  statusToday: string;
+
+  /** Under the chart, beside the grey curve of the week before. Placeholder `{percent}`. */
+  chartPreviousWeekly: string;
+  /** The same for a monthly limit. Placeholder `{percent}`. */
+  chartPreviousMonthly: string;
+
+  /** Row at the end of the projects that opens the hours and models. */
+  activityOpen: string;
+  /** Title of that view. Placeholder `{tool}`: "Claude Code" or "Codex". */
+  activityTitle: string;
+  /** Title of the map of work by weekday and hour. */
+  activityHours: string;
+  /** How far back the map goes. */
+  activityHoursSpan: string;
+  /** The busiest hour. Placeholder `{when}`, for example "Tuesday 21-22". */
+  activityPeak: string;
+  /** The map without any work to show. */
+  activityEmpty: string;
+
+  /** Limvo's own folder has characters a shell could read as a command, so it will not add one. */
+  statuslineUnsafe: string;
 }
 
 export interface LocaleDefinition {

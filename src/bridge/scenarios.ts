@@ -1,3 +1,4 @@
+import type { LocalUsage } from "../core/localUsage";
 import type { ProviderReport, UsageSnapshot } from "../core/snapshot";
 
 const HOUR = 3600_000;
@@ -270,4 +271,70 @@ function codex(now: Date): UsageSnapshot {
     extraUsage: null,
     usagePageUrl: "https://chatgpt.com/codex/settings/usage",
   };
+}
+
+/**
+ * Projects and hours as the core would read them from the session files of a
+ * Claude Code or Codex account; `null` for the other services. The hours
+ * repeat a working week: mornings and late evenings on weekdays, a quiet
+ * weekend.
+ */
+export function scenarioLocalUsage(
+  report: ProviderReport | undefined,
+  now: Date,
+): LocalUsage | null {
+  if (!report?.snapshot || (report.serviceId !== "claude" && report.serviceId !== "codex"))
+    return null;
+  const headline = report.snapshot.headline;
+  const since =
+    headline?.resetsAt && headline.periodSeconds
+      ? new Date(Date.parse(headline.resetsAt) - headline.periodSeconds * 1000)
+      : new Date(now.getTime() - 7 * 24 * HOUR);
+  const span = 14 * 24;
+  const start = Math.floor(now.getTime() / HOUR) * HOUR - span * HOUR;
+  const weights: { at: number; weight: number }[] = [];
+  for (let hour = 0; hour <= span; hour += 1) {
+    const at = start + hour * HOUR;
+    const local = new Date(at);
+    const day = local.getDay();
+    const clock = local.getHours();
+    const weekday = day >= 1 && day <= 5;
+    const weight =
+      (weekday && clock >= 9 && clock < 12 ? 3 + (clock % 3) : 0) +
+      (weekday && clock >= 20 && clock < 24 ? 5 + ((clock + day) % 4) : 0) +
+      (day === 6 && clock >= 14 && clock < 16 ? 2 : 0);
+    if (weight > 0 && at <= now.getTime()) weights.push({ at, weight });
+  }
+  const total = weights.reduce((sum, hour) => sum + hour.weight, 0);
+  const claudeProjects = [
+    project("shop-api", 46, [
+      ["Opus 5.5", 81],
+      ["Sonnet 5.5", 19],
+    ]),
+    project("limvo", 27, [
+      ["Opus 5.5", 64],
+      ["Fable 5.2", 36],
+    ]),
+    project("blog", 14, [["Sonnet 5.5", 100]]),
+    project("dotfiles", 8, [["Haiku 5.5", 100]]),
+    project("scratch", 3, [["Opus 5.5", 100]]),
+    project("notes", 2, [["Sonnet 5.5", 100]]),
+  ];
+  return {
+    source: report.serviceId === "claude" ? "claude_code" : "codex",
+    since: since.toISOString(),
+    projects:
+      report.serviceId === "claude"
+        ? claudeProjects
+        : [
+            project("shop-api", 71, [["gpt-5.5-codex", 100]]),
+            project("limvo", 29, [["gpt-5.5-codex", 100]]),
+          ],
+    hours: weights.map(({ at, weight }) => ({ at, share: (weight / total) * 100 })),
+    hoursSince: new Date(start).toISOString(),
+  };
+}
+
+function project(name: string, share: number, models: [string, number][]) {
+  return { name, share, models: models.map(([model, part]) => ({ name: model, share: part })) };
 }
