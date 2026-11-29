@@ -55,3 +55,7 @@ jobs:
       - name: Core tests
         working-directory: src-tauri
         run: cargo test --locked
+
+  audit:
+    name: Audit
+    uses: ./.github/workflows/audit.yml
