@@ -202,22 +202,23 @@ afterwards.
 
 ### Settings
 
-| Setting            | Default  | Notes                                                                                            |
-| ------------------ | -------- | ------------------------------------------------------------------------------------------------ |
-| Language           | System   | Any of the eleven languages, or follow Windows.                                                  |
-| Start with Windows | Depends  | On for the Store version, managed in Windows Startup apps. Off for the installer version.        |
-| Show in taskbar    | On       | Turn off to keep only the tray icon.                                                             |
-| On every monitor   | On       | A reading on the taskbar of every display, not only the main one.                                |
-| Limits in taskbar  | Main     | Each service's main limit, or up to six you pick, in the order you turn them on.                 |
-| Pin to desktop     | Off      | Shows the desktop card. Its position is remembered.                                              |
-| Notifications      | On       | Early warning, 80%, 95%, limit reached, and the reset after a busy period. Each once per period. |
-| Notify at          | 80 · 95% | 50 · 75 · 90%, 80 · 95%, or only when the limit is reached. Applies to each main limit.          |
-| Pace warning       | On       | The early warning when the pace would use up the main limit before the reset.                    |
-| Keyboard shortcut  | On       | Win+Shift+H, or Ctrl+Alt+H when the first is taken. The panel shows which one is active.         |
-| Plan colours       | On       | Tints each service with the colour of its plan.                                                  |
-| Update frequency   | Adaptive | Adaptive follows activity in the services' own tools. 2, 5 or 15 minutes are fixed schedules.    |
-| Check for updates  | On       | Installer version only: twice a day, against GitHub Releases; installs when you choose _Update_. |
-| Extra accounts     | None     | Up to four more Claude Code or Codex accounts, each signed in from its own folder.               |
+| Setting                 | Default  | Notes                                                                                                                                               |
+| ----------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language                | System   | Any of the eleven languages, or follow Windows.                                                                                                     |
+| Start with Windows      | Depends  | On for the Store version, managed in Windows Startup apps. Off for the installer version.                                                           |
+| Show in taskbar         | On       | Turn off to keep only the tray icon.                                                                                                                |
+| On every monitor        | On       | A reading on the taskbar of every display, not only the main one.                                                                                   |
+| Limits in taskbar       | Main     | Each service's main limit, or up to six you pick, in the order you turn them on.                                                                    |
+| Pin to desktop          | Off      | Shows the desktop card. Its position is remembered.                                                                                                 |
+| Claude Code status line | Off      | Your limit, pace, today's share and reset under the prompt of Claude Code, for every Claude account. Never replaces a status line of your own.      |
+| Notifications           | On       | Early warning, 80%, 95%, limit reached, and the reset after a busy period. Each once per period.                                                    |
+| Notify at               | 80 · 95% | 50 · 75 · 90%, 80 · 95%, or only when the limit is reached. Applies to each main limit.                                                             |
+| Pace warning            | On       | The early warning when the pace would use up the main limit before the reset, and once a day when today's share is used up while the pace is tight. |
+| Keyboard shortcut       | On       | Win+Shift+H, or Ctrl+Alt+H when the first is taken. The panel shows which one is active.                                                            |
+| Plan colours            | On       | Tints each service with the colour of its plan.                                                                                                     |
+| Update frequency        | Adaptive | Adaptive follows activity in the services' own tools. 2, 5 or 15 minutes are fixed schedules.                                                       |
+| Check for updates       | On       | Installer version only: twice a day, against GitHub Releases; installs when you choose _Update_.                                                    |
+| Extra accounts          | None     | Up to four more Claude Code or Codex accounts, each signed in from its own folder.                                                                  |
 
 ### Several accounts
 

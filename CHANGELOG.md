@@ -6,6 +6,8 @@ All notable changes to Limvo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
 ### Added
 
 - Projects this week: under the split by product, which projects your
