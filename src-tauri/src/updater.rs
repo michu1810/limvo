@@ -74,11 +74,13 @@ pub fn start(app: AppHandle) {
 }
 
 fn checks_enabled(app: &AppHandle) -> bool {
-    app.state::<AppState>()
-        .settings
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .check_updates
+    app.try_state::<AppState>().is_some_and(|state| {
+        state
+            .settings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .check_updates
+    })
 }
 
 /// One check. Failures are only logged: being offline is not worth a message.
@@ -91,10 +93,9 @@ async fn check(app: &AppHandle) {
         Ok(Some(update)) => {
             let available = AvailableUpdate::from(&update);
             log::info!("Limvo {} is available", available.version);
-            *app.state::<PendingUpdate>()
-                .0
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner) = Some(update);
+            if let Some(pending) = app.try_state::<PendingUpdate>() {
+                *pending.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(update);
+            }
             let _ = app.emit(events::UPDATE_AVAILABLE, &available);
         }
         Ok(None) => {}
@@ -104,7 +105,7 @@ async fn check(app: &AppHandle) {
 
 /// The update waiting for the user, if any.
 pub fn available(app: &AppHandle) -> Option<AvailableUpdate> {
-    app.state::<PendingUpdate>()
+    app.try_state::<PendingUpdate>()?
         .0
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -116,11 +117,14 @@ pub fn available(app: &AppHandle) -> Option<AvailableUpdate> {
 /// Limvo and starts the new version itself, so this only returns on failure.
 pub async fn install(app: &AppHandle) -> Result<(), String> {
     let update = app
-        .state::<PendingUpdate>()
-        .0
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
+        .try_state::<PendingUpdate>()
+        .and_then(|pending| {
+            pending
+                .0
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+        })
         .ok_or("no update is waiting")?;
     update
         .download_and_install(|_, _| {}, || {})

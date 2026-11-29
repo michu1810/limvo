@@ -21,6 +21,11 @@ use crate::system::{self, HostInfo};
 use crate::updater::{self, AvailableUpdate};
 use crate::{AppState, card, events, tray, widgets};
 
+/// What a command answers when the window asks before `setup` has managed
+/// the app's state. Commands never use `state()`, which would panic there and
+/// abort a release build (see `clippy.toml`).
+const STARTING: &str = "Limvo is still starting";
+
 /// One report per provider, in the order the interface lists them.
 #[tauri::command]
 pub fn get_reports(state: State<'_, AppState>) -> Vec<ProviderReport> {
@@ -53,7 +58,7 @@ pub fn apply_patch(app: &AppHandle, mut patch: SettingsPatch) -> Result<Settings
     {
         patch.locale = None;
     }
-    let state = app.state::<AppState>();
+    let state = app.try_state::<AppState>().ok_or(STARTING)?;
     let (before, after) = {
         let mut settings = state
             .settings
@@ -217,7 +222,7 @@ pub async fn add_account(
         .default_folder()
         .and_then(|dir| accounts::canonical(&dir));
     let has_sign_in = folder.join(service.sign_in_file()).is_file();
-    let state = app.state::<AppState>();
+    let state = app.try_state::<AppState>().ok_or(STARTING)?;
     let existing = state
         .settings
         .lock()
@@ -251,15 +256,16 @@ pub async fn add_account(
 /// for Limvo's status line, which goes with it.
 #[tauri::command]
 pub fn remove_account(app: AppHandle, id: String) -> Result<Settings, String> {
-    let leaving = app
-        .state::<AppState>()
-        .settings
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .accounts
-        .iter()
-        .find(|account| account.id == id && account.service == Service::Claude)
-        .map(|account| account.folder.clone());
+    let leaving = app.try_state::<AppState>().and_then(|state| {
+        state
+            .settings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .accounts
+            .iter()
+            .find(|account| account.id == id && account.service == Service::Claude)
+            .map(|account| account.folder.clone())
+    });
     if let Some(folder) = leaving {
         follow_statusline(&folder, false);
     }
@@ -281,7 +287,7 @@ fn change_accounts(
     app: &AppHandle,
     change: impl FnOnce(&mut Vec<Account>),
 ) -> Result<Settings, String> {
-    let state = app.state::<AppState>();
+    let state = app.try_state::<AppState>().ok_or(STARTING)?;
     let after = {
         let mut settings = state
             .settings
@@ -327,7 +333,11 @@ async fn pick_folder(app: &AppHandle, title: String) -> Option<std::path::PathBu
 /// `None` for a service without local session files.
 #[tauri::command]
 pub async fn local_usage(app: AppHandle, provider_id: String) -> Option<LocalUsage> {
-    let state = app.state::<AppState>();
+    // The flyout asks as soon as it loads, which can be before `setup` has
+    // managed the state. `state()` would panic there, and a release build
+    // aborts on a panic: it must be `try_state`, and the flyout asks again
+    // with the first reading.
+    let state = app.try_state::<AppState>()?;
     let accounts = state
         .settings
         .lock()
@@ -399,15 +409,19 @@ pub fn set_statusline(app: AppHandle, enabled: bool) -> Result<InstallState, Str
         None => String::new(),
     };
     let extra: Vec<std::path::PathBuf> = app
-        .state::<AppState>()
-        .settings
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .accounts
-        .iter()
-        .filter(|account| account.service == Service::Claude)
-        .map(|account| account.folder.clone())
-        .collect();
+        .try_state::<AppState>()
+        .map(|state| {
+            state
+                .settings
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .accounts
+                .iter()
+                .filter(|account| account.service == Service::Claude)
+                .map(|account| account.folder.clone())
+                .collect()
+        })
+        .unwrap_or_default();
     // The main folder first: its state is the switch's, so extra accounts
     // never end up with a line the switch does not show.
     let state = statusline::set(&main, enabled, &command).map_err(|error| error.to_string())?;
@@ -506,8 +520,12 @@ pub fn publish_statusline(app: AppHandle, lines: Vec<StatusLine>, paused: String
     let Ok(dir) = app.path().app_config_dir() else {
         return;
     };
-    let accounts = app
-        .state::<AppState>()
+    // Sent from the flyout as soon as it loads, possibly before `setup` has
+    // managed the state; the next reading sends it again.
+    let Some(state) = app.try_state::<AppState>() else {
+        return;
+    };
+    let accounts = state
         .settings
         .lock()
         .unwrap_or_else(PoisonError::into_inner)

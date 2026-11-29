@@ -69,7 +69,9 @@ pub struct AppState {
 
 /// Puts a new list of extra accounts into effect while the app runs.
 pub fn apply_accounts(app: &tauri::AppHandle, accounts: &[accounts::Account]) {
-    let state = app.state::<AppState>();
+    let Some(state) = app.try_state::<AppState>() else {
+        return;
+    };
     let providers = providers::all(accounts);
     let paths = providers
         .iter()
