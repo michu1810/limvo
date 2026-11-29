@@ -1,1 +1,7 @@
 doc-valid-idents = ["ChatGPT", "OpenAI", "WebView2", ".."]
+
+# `state()` panics when called before `setup` has managed the state, and a
+# release build aborts on any panic (`panic = "abort"`): use `try_state`.
+disallowed-methods = [
+  { path = "tauri::Manager::state", reason = "panics before setup manages the state and a release build aborts; use try_state" },
+]

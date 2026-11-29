@@ -6,6 +6,13 @@ All notable changes to Limvo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-29
+
+### Fixed
+
+- Limvo 0.6.0 closed right after it started, when its panel asked for the
+  projects before the app had finished starting. It starts as before.
+
 ## [0.6.0] - 2026-11-29
 
 ### Added
