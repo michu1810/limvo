@@ -24,9 +24,19 @@ cd src-tauri
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+cargo deny --locked check advisories # known advisories in Rust crates
+cd ..
+npm audit --omit=dev                 # known advisories in the interface
+npm audit --audit-level=high         # ... and in the build tools
 ```
 
-CI runs the same commands on Windows. Work happens on `develop`: branch off
+`cargo deny` is installed with `cargo install --locked cargo-deny@0.21.0`,
+the version CI uses. Its settings are in `src-tauri/deny.toml`: an advisory
+may only be ignored there with a written reason.
+
+CI runs the build and test commands on Windows and the audit commands on
+Linux, where it also checks the npm registry signatures. A release does not
+start while the audit fails. Work happens on `develop`: branch off
 it and open your pull request against it. `main` only receives `develop` when
 a release is ready, and releases are tagged from `main`. A pull request should:
 

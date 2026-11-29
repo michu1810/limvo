@@ -1,0 +1,64 @@
+name: Audit
+
+# Checks every dependency against the published security advisories. CI calls
+# it for each push and pull request, and the release workflow calls it before
+# the release job, so a version with a known advisory is never built or
+# signed. It never receives a secret.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Dependencies
+    # The advisories do not depend on the machine: deny.toml limits the Rust
+    # check to the Windows build, and npm reads package-lock.json. Bash also
+    # stops each step at the first failing command.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      # No caches: the audit reads the lockfiles as they are in the commit.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      # A prebuilt cargo-deny, checked against the SHA-256 the action lists
+      # for that version. With no fallback it never builds or fetches a
+      # binary it cannot verify.
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-deny@0.21.0
+          fallback: none
+
+      # Fetches the RustSec database fresh on every run.
+      - name: Core advisories (RustSec)
+        working-directory: src-tauri
+        run: cargo deny --locked check advisories
+
+      # The packages that ship inside the app, at any severity.
+      - name: Interface advisories
+        run: npm audit --omit=dev
+
+      # The whole tree, including the tools that build the app and its
+      # installer (Vite, the Tauri CLI).
+      - name: Build tool advisories
+        run: npm audit --audit-level=high
+
+      # Install scripts stay off: nothing here needs to run.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # Each package must carry a valid npm registry signature, and any
+      # provenance attestation it has must verify.
+      - name: Package signatures
+        run: npm audit signatures

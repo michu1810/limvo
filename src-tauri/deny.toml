@@ -1,0 +1,20 @@
+# cargo-deny checks the Rust dependencies against the RustSec advisory
+# database. CI runs `cargo deny --locked check advisories` from this folder,
+# and a release cannot start while it fails (.github/workflows/audit.yml).
+
+[graph]
+# Limvo ships only for 64-bit Windows. Cargo.lock also lists the crates Tauri
+# needs on Linux and macOS (the GTK and D-Bus bindings, for instance), which
+# never reach the installer, so only the Windows build is checked.
+targets = ["x86_64-pc-windows-msvc"]
+
+[advisories]
+# Vulnerabilities always fail. Crates marked unmaintained or unsound fail as
+# well, wherever they sit in the tree, and a yanked crate fails too, since
+# its author withdrew it.
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+# Every ignored advisory needs a reason that names the crate pulling it in
+# and why it cannot be avoided yet. Remove the entry once a fix is released.
+ignore = []

@@ -8,8 +8,18 @@ on:
 permissions: {}
 
 jobs:
+  # Runs first, in a job of its own: an advisory published since the last CI
+  # run stops the release before anyone is asked to approve it, and the audit
+  # tools never run next to the signing secrets.
+  audit:
+    name: Audit
+    permissions:
+      contents: read
+    uses: ./.github/workflows/audit.yml
+
   windows:
     name: Windows installer
+    needs: audit
     runs-on: windows-latest
     # The release environment holds the signing secrets. It only accepts runs
     # from v* tags and waits for a maintainer's approval, so a branch workflow
