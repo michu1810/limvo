@@ -1,3 +1,4 @@
+import type { LocalUsage } from "../core/localUsage";
 import type { ProviderReport } from "../core/snapshot";
 
 export type RefreshMode = "adaptive" | "2m" | "5m" | "15m";
@@ -70,6 +71,30 @@ export interface WidgetCard {
   refresh: string;
 }
 
+/** How a part of Claude Code's status line is coloured; mirrors `Tone` in `statusline.rs`. */
+export type Tone = "normal" | "good" | "warning" | "critical" | "muted";
+
+export interface StatusSegment {
+  text: string;
+  tone: Tone;
+}
+
+/** The line of one Claude account; mirrors `Line` in `statusline.rs`. */
+export interface StatusLine {
+  providerId: string;
+  segments: StatusSegment[];
+}
+
+/** Mirrors `InstallState` in `src-tauri/src/statusline.rs`. */
+export type StatuslineState =
+  | "off"
+  | "on"
+  | "other"
+  | "unreadable"
+  /** Limvo's own path could be read by a shell as a command, so none is written. */
+  | "unsafe_path"
+  | "unavailable";
+
 export interface TrayTexts {
   tooltip: string;
   refresh: string;
@@ -138,6 +163,20 @@ export interface Bridge {
   onUpdate(listener: (update: AvailableUpdate) => void): Promise<Unsubscribe>;
   /** Downloads and runs the verified installer; Limvo restarts as the new version. */
   installUpdate(): Promise<void>;
+
+  /**
+   * How the work logged by the account's coding tool on this computer splits
+   * between projects, and its hours; `null` for a service that keeps no
+   * session files here.
+   */
+  localUsage(providerId: string): Promise<LocalUsage | null>;
+
+  /** Whether Claude Code's status line is Limvo's, the user's own or none. */
+  statuslineState(): Promise<StatuslineState>;
+  /** Turns Limvo's line in Claude Code's status line on or off; never replaces the user's own. */
+  setStatusline(enabled: boolean): Promise<StatuslineState>;
+  /** Hands the host the worded status lines, saved while the status line is on. */
+  publishStatusline(lines: StatusLine[], paused: string): Promise<void>;
 
   openUsagePage(providerId: string): Promise<void>;
   /** Tells the host how tall the flyout content is, so the window can fit it. */

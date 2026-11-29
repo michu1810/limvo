@@ -9,6 +9,9 @@ Thumbs.db
 !.vscode/extensions.json
 .vs/
 
+# Claude Code's personal settings of whoever works on the project
+.claude/settings.local.json
+
 # Signing keys and secrets never belong in the repository
 *.key
 *.pfx

@@ -75,6 +75,12 @@ impl UsageProvider for CodexProvider {
             .into_iter()
             .collect()
     }
+
+    /// The same session files, read for the token counts of each response.
+    fn local_sessions(&self) -> Option<crate::local_usage::Source> {
+        self.home()
+            .map(|home| crate::local_usage::Source::Codex(home.join("sessions")))
+    }
 }
 
 /// `CODEX_HOME` when set, otherwise `~/.codex`, as the Codex CLI resolves it.

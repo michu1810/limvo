@@ -4,7 +4,8 @@
 //! day, Limvo watches files the provider's own tools write while they
 //! work (for Claude, the Claude Code transcripts) and reads the usage soon
 //! after something happens there. Only modification events are observed;
-//! the files are never opened.
+//! this watch never opens the files. The split by project reads them
+//! separately, in `local_usage`.
 
 use std::fmt;
 use std::path::PathBuf;

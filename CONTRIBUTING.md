@@ -77,6 +77,10 @@ neutral `UsageSnapshot` the interface already knows how to draw.
 
        // Optional: folders the service's own tools write to while in use.
        fn activity_paths(&self) -> Vec<PathBuf> { Vec::new() }
+
+       // Optional: session files with token counts, for the split by
+       // project. See `src-tauri/src/local_usage`.
+       fn local_sessions(&self) -> Option<local_usage::Source> { None }
    }
    ```
 

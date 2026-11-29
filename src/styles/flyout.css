@@ -377,6 +377,36 @@ html:has(.flyout:not(.card)) {
   animation: chart-draw 1100ms var(--ease-out) both;
 }
 
+/* The previous period, quietly behind this one. */
+.chart__previous {
+  fill: none;
+  stroke: var(--text-tertiary);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.55;
+  animation: chart-fade 500ms var(--ease-out) 200ms both;
+}
+
+.chart__legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  animation: chart-fade 500ms var(--ease-out) 1000ms both;
+}
+
+.chart__swatch {
+  flex: none;
+  width: 14px;
+  height: 0;
+  border-top: 1.5px solid var(--text-tertiary);
+  opacity: 0.8;
+}
+
 .chart__projection {
   stroke: var(--accent);
   stroke-width: 1.5;
@@ -472,6 +502,50 @@ html:has(.flyout:not(.card)) {
    pace label rather than comparing the two rates, which can disagree in the
    first tenth of the window, where the projection is floored. */
 .budget[data-hot] .budget__now {
+  color: var(--caution-text);
+}
+
+/* Today against its even share of what was left at midnight. */
+.today {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: default;
+  animation: rise var(--duration-medium) var(--ease-out) 940ms both;
+}
+
+.today__track {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.today__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--today) * 100%);
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.today[data-over] .today__fill {
+  background: var(--caution-text);
+}
+
+.today__value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.today[data-over] .today__value {
   color: var(--caution-text);
 }
 
@@ -617,6 +691,29 @@ html:has(.flyout:not(.card)) {
   color: var(--text-secondary);
 }
 
+/* A title with a quiet note at its end, such as where the numbers come from. */
+.group__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.group__head .group__title {
+  flex: none;
+}
+
+.group__aside {
+  min-width: 0;
+  margin-bottom: 8px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: help;
+}
+
 .group__rows {
   display: grid;
   gap: 2px;
@@ -652,6 +749,10 @@ html:has(.flyout:not(.card)) {
   white-space: nowrap;
 }
 
+.limit[data-muted] .limit__label {
+  color: var(--text-secondary);
+}
+
 .limit__value {
   text-align: end;
   font-variant-numeric: tabular-nums;
@@ -660,6 +761,100 @@ html:has(.flyout:not(.card)) {
 
 .limit:hover .limit__value {
   font-weight: 600;
+}
+
+/* A row that opens a view of its own. */
+.limit--link {
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--text-secondary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.limit--link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+[dir="rtl"] .limit--link svg {
+  transform: scaleX(-1);
+}
+
+/* A project with the models it ran on underneath. */
+.limit--detail {
+  padding-block: 6px;
+  row-gap: 2px;
+}
+
+.limit__models {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Activity ----------------------------------------------------------------------- */
+
+/* Time reads left to right in every language, as on the chart. */
+.hours {
+  display: grid;
+  gap: 3px;
+  direction: ltr;
+}
+
+.hours__row {
+  display: grid;
+  grid-template-columns: 34px repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+}
+
+.hours__day {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.hours__cell {
+  height: 12px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) calc(18% + var(--heat) * 82%), transparent);
+}
+
+.hours__cell[data-empty] {
+  background: var(--track);
+}
+
+.hours__row--clock {
+  margin-top: 2px;
+}
+
+.hours__clock {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.activity__peak,
+.activity__empty {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.activity__note {
+  margin: 20px 0 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
 }
 
 /* State notice ----------------------------------------------------------------- */

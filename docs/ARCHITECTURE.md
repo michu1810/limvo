@@ -75,6 +75,60 @@ Windows come in four kinds: `session` (five hours), `weekly`, `monthly`
 its label: Claude model caps and Antigravity's per-model quotas). The kind
 picks the label and the pace sentence.
 
+## Local sessions
+
+`local_usage` reads the session files the coding tools keep, for the split
+by project and the map of hours. A provider names its files with
+`local_sessions()`: Claude returns its `projects` folder, Codex its
+`sessions` folder; the other services have none. The flyout asks with the
+`local_usage` command whenever it opens or a reading arrives; the core
+answers from an index per folder:
+
+- A Claude Code transcript only grows, so each file is read on from the
+  offset the last pass reached; a line without its newline waits for the
+  next pass, and a file that got shorter is read again. A Codex session is
+  small and may be compressed (`.jsonl.zst`) when it closes, so a changed one
+  is read again whole.
+- A response counts once, by its id: Claude Code repeats a response on a
+  line per content block, sometimes with a smaller count while it streams,
+  so the largest count of an id wins. Codex logs `token_usage_record` with a
+  response id; older sessions only `token_count`, counted when the running
+  total grows.
+- Each response weighs its model's list price per token type (`price.rs`),
+  fast mode twice. Only the shares reach the interface.
+- Claude Code names a transcript folder after the working directory with
+  every other character than a letter or digit turned into `-`. The project
+  is the ancestor of a recorded `cwd` whose name that is, and its worktrees
+  (`.claude/worktrees/<name>`) count as the repository. Codex projects are
+  the nearest folder with a `.git` above the working directory.
+- Passes closer than 15 seconds reuse the last one. The default Claude Code
+  folder is read once at start-up in the background, so the first answer is
+  ready when the flyout opens. Checked against an independent script on real
+  transcripts: a cold pass over two weeks of them (229 files) takes about 3 seconds in
+  a release build, a warm one about 13 ms.
+
+## Claude Code's status line
+
+`statusline.rs` has three parts. The flyout words a line per Claude account
+(`ui/statusLine.ts`) and hands it to `publish_statusline`, which saves it as
+`statusline.json` next to the settings while Limvo's status line is on. It
+is sent again when the words change, when the switch is turned on and every
+ten minutes, so a steady reading never looks stale; every exit of the app
+(`RunEvent::Exit`) marks the file as stopped.
+`limvo.exe --statusline`, handled in `main.rs` before Tauri starts, finds the
+account whose folder holds the session's transcript (from Claude Code's
+stdin), colours the line with ANSI codes and exits; a line older than 45
+minutes, or one the app marked when it quit, prints as _Limvo is not
+running_. `set_statusline` writes the `statusLine` key of the
+`settings.json` of the main Claude Code folder and of every extra Claude
+account's folder, through an order-keeping map and in the file's own
+indentation and line endings, and refuses to replace one it did not write. The Store build points the command at its `limvo.exe` alias,
+since the package folder cannot be started from outside. Checked with a
+locally registered package (`scripts/pack-msix.ps1`, then
+`Add-AppxPackage -Register`): through the alias the command prints to piped
+output in Git Bash and PowerShell, and it reads the line from the package's
+own AppData as well as the real one.
+
 ## Refreshing
 
 One task in `poller.rs` owns all network access and fetches the services one
@@ -144,6 +198,14 @@ started by a `flyout-shown` event from the core rather than by React mounting.
 - Provider marks come from `public/brand/<id>.svg` (and `<id>-dark.svg` for
   dark surfaces) on the user's machine; without them the Limvo mark is drawn.
 
+The week history (`core/history.ts`) keeps the running period's readings,
+the previous period's readings thinned out to 160, for its grey curve on
+the chart, and the peaks of eight periods before. A busy period that would
+pass 600 readings drops every other older reading instead of its start, so
+the chart and today's share always span the whole period. Today's share
+(`core/today.ts`) starts from the last reading before local midnight, within
+twelve hours of it, and is hidden when there is none.
+
 ## Notifications
 
 The flyout window evaluates each new report with `core/alerts.ts`. What has
@@ -154,4 +216,6 @@ notifications back on never replays old news.
 Only the main limit gets the forecast warning: once per period, when the
 projection reaches 105% after the first tenth of the period has passed, and
 only until a level such as 80% has been announced, which then carries the
-news. Its body is the same budget the flyout shows.
+news. Its body is the same budget the flyout shows. With the same switch,
+once a day, a main limit whose share for today is used up while the pace is
+tight or running hot says so; the day it last did is kept in `localStorage`.

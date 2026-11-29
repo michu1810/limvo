@@ -12,12 +12,14 @@ mod commands;
 mod events;
 mod flyout;
 mod hotkey;
+mod local_usage;
 mod mark;
 mod package;
 mod poller;
 mod providers;
 mod settings;
 mod snapshot;
+mod statusline;
 mod system;
 #[cfg(windows)]
 mod taskbar;
@@ -35,6 +37,22 @@ use crate::flyout::SharedFlyoutState;
 use crate::poller::PollerHandle;
 use crate::settings::{Settings, SettingsStore};
 use crate::tray::TrayMenu;
+
+/// The app's identifier in `tauri.conf.json`, which names its settings folder.
+pub const IDENTIFIER: &str = "io.github.michu1810.limvo";
+
+pub use statusline::FLAG as STATUSLINE_FLAG;
+
+/// The settings folder, found without Tauri: `%APPDATA%\<identifier>`, as
+/// Tauri's `app_config_dir` resolves it on Windows.
+fn config_dir_without_app() -> Option<std::path::PathBuf> {
+    std::env::var_os("APPDATA").map(|dir| std::path::PathBuf::from(dir).join(IDENTIFIER))
+}
+
+/// `limvo.exe --statusline`: prints the line saved for Claude Code's status line.
+pub fn statusline_main() -> i32 {
+    config_dir_without_app().map_or(0, |dir| statusline::run(&dir))
+}
 
 /// Shared state, owned by Tauri and handed to commands.
 #[derive(Debug)]
@@ -106,49 +124,15 @@ pub fn run() {
             commands::add_account,
             commands::remove_account,
             commands::rename_account,
+            commands::local_usage,
+            commands::statusline_state,
+            commands::set_statusline,
+            commands::publish_statusline,
             commands::get_update,
             commands::install_update,
             commands::quit,
         ])
-        .setup(|app| {
-            let store = SettingsStore::new(&app.path().app_config_dir()?);
-            let settings = store.load();
-            let tray = tray::build(app)?;
-            tray::use_brand(app.handle(), "claude");
-
-            let providers = providers::all(&settings.accounts);
-            let activity_paths = providers
-                .iter()
-                .flat_map(|provider| provider.activity_paths())
-                .collect();
-            let poller = poller::start(app.handle().clone(), providers, settings.refresh);
-            let activity = activity::watch(activity_paths, &poller);
-
-            #[cfg(windows)]
-            taskbar::set_enabled(settings.show_strip);
-            #[cfg(windows)]
-            taskbar::set_all_taskbars(settings.strip_all_monitors);
-            let (desktop_card, card_position) = (settings.desktop_card, settings.card_position);
-            let shortcut = settings.shortcut;
-            app.manage(AppState {
-                poller,
-                settings: Mutex::new(settings),
-                store,
-                flyout: SharedFlyoutState::default(),
-                card: CardState::default(),
-                tray,
-                activity: Mutex::new(activity),
-            });
-            #[cfg(windows)]
-            taskbar::start(app.handle().clone());
-            card::set_visible(app.handle(), desktop_card, card_position);
-            hotkey::apply(app.handle(), shortcut);
-            updater::start(app.handle().clone());
-            widgets::start(app.handle());
-            #[cfg(windows)]
-            package::start_at_login_by_default(app.path().app_config_dir()?);
-            Ok(())
-        })
+        .setup(setup)
         .on_window_event(|window, event| {
             let app = window.app_handle();
             match (window.label(), event) {
@@ -168,6 +152,75 @@ pub fn run() {
                 _ => {}
             }
         })
-        .run(tauri::generate_context!())
-        .unwrap_or_else(|error| log::error!("Limvo stopped: {error}"));
+        .build(tauri::generate_context!())
+        .map_or_else(
+            |error| log::error!("Limvo stopped: {error}"),
+            |app| {
+                app.run(|app, event| {
+                    // When Limvo quits (from the flyout or the tray menu),
+                    // Claude Code's status line says so instead of showing an
+                    // ever older reading. An update ends the process without
+                    // this event; the new version saves the line again, and a
+                    // line older than 45 minutes reads as stopped anyway.
+                    if let tauri::RunEvent::Exit = event
+                        && let Ok(dir) = app.path().app_config_dir()
+                    {
+                        statusline::mark_stopped(&dir);
+                    }
+                });
+            },
+        );
+}
+
+/// Builds the app's state and windows once Tauri is ready.
+fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let store = SettingsStore::new(&app.path().app_config_dir()?);
+    let settings = store.load();
+    let tray = tray::build(app)?;
+    tray::use_brand(app.handle(), "claude");
+
+    let providers = providers::all(&settings.accounts);
+    let activity_paths = providers
+        .iter()
+        .flat_map(|provider| provider.activity_paths())
+        .collect();
+    local_usage::warm(providers.first().and_then(|first| first.local_sessions()));
+    commands::keep_statusline_current(&settings.accounts);
+    let poller = poller::start(app.handle().clone(), providers, settings.refresh);
+    let activity = activity::watch(activity_paths, &poller);
+
+    #[cfg(windows)]
+    taskbar::set_enabled(settings.show_strip);
+    #[cfg(windows)]
+    taskbar::set_all_taskbars(settings.strip_all_monitors);
+    let (desktop_card, card_position) = (settings.desktop_card, settings.card_position);
+    let shortcut = settings.shortcut;
+    app.manage(AppState {
+        poller,
+        settings: Mutex::new(settings),
+        store,
+        flyout: SharedFlyoutState::default(),
+        card: CardState::default(),
+        tray,
+        activity: Mutex::new(activity),
+    });
+    #[cfg(windows)]
+    taskbar::start(app.handle().clone());
+    card::set_visible(app.handle(), desktop_card, card_position);
+    hotkey::apply(app.handle(), shortcut);
+    updater::start(app.handle().clone());
+    widgets::start(app.handle());
+    #[cfg(windows)]
+    package::start_at_login_by_default(app.path().app_config_dir()?);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_identifier_matches_the_tauri_configuration() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(config["identifier"], super::IDENTIFIER);
+    }
 }

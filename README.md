@@ -59,6 +59,24 @@ work, and nudges you with a Windows notification before you run out.
   and five-hour windows; Cursor's monthly included usage with Auto and API;
   Antigravity's weekly quota for every agent model; Copilot's monthly
   premium requests, or chat and completions on Copilot Free.
+- **Which projects use it up.** Under the split by product, the projects
+  your Claude Code or Codex work went into this period, read from the
+  session files those tools keep on this computer and weighted by model, so
+  an hour of Fable weighs more than a day of Haiku. _Hours and models_ opens
+  a map of when you work over the last two weeks and every project with the
+  models it ran on. Only token counts, models, times and folder names are
+  read; the conversations are skipped and nothing leaves the computer.
+- **Today's share.** For a weekly or monthly limit, how much you used since
+  midnight against an even share of what was left when the day started. The
+  share is fixed for the day, so it does not shrink as you work.
+- **Last week beside this one.** Once a period has finished while Limvo was
+  running, its curve sits behind the chart in grey, with where it stood at
+  this point of the period.
+- **In Claude Code's status line.** _Settings > Claude Code status line_ puts
+  the limit, the pace, today's share and the reset under the prompt of
+  Claude Code, for every Claude account. Limvo adds one key to Claude Code's
+  `settings.json`, never replaces a status line of your own, and removes only
+  its own.
 - **A counter with some craft.** The percentage rolls in on drum wheels like an
   old odometer: each digit drops in from above, and a wheel only moves on when
   the one to its right passes nine.
@@ -72,7 +90,8 @@ work, and nudges you with a Windows notification before you run out.
 - **Windows notifications** at 80% and 95%, when a limit is reached and when a
   busy period resets, each naming its service. Before any of those, one
   early warning when the pace would empty the main limit before the reset,
-  with the daily budget that would make it last.
+  with the daily budget that would make it last, and once a day when today's
+  share is used up while the pace is tight.
 - **A card on the Widgets board.** The Store version adds _AI plan limits_
   to the Windows 11 Widgets board (Win+W), small, medium or large, with the
   main limit of every service you are signed in to. See [docs/WIDGETS.md](docs/WIDGETS.md).
@@ -241,11 +260,29 @@ app renews it.
 **Adaptive updates.** None of these endpoints can push changes, so Limvo
 watches the folders the services' tools write to while you use them
 (`~/.claude/projects`, `~/.codex/sessions`, Cursor's workspace storage and
-`~/.gemini/antigravity/conversations`). It only notices that files changed;
-it never opens them. A change means you are working, so the next reading
-comes within a minute. Requests go out one at a time, manual refreshes closer
+`~/.gemini/antigravity/conversations`). The watch only notices that files
+changed; it never opens them. A change means you are working, so the next
+reading comes within a minute. Requests go out one at a time, manual refreshes closer
 than ten seconds apart reuse the last answer, and rate limits from the server
 are honoured. One service failing never delays or blanks another.
+
+**Projects and hours.** For the split by project, Limvo reads the Claude
+Code transcripts (`~/.claude/projects`) and Codex sessions
+(`~/.codex/sessions`, compressed or not) of each account. From a response
+line it keeps the token counts, the model, the time and the working folder;
+the rest of the line, the conversation itself, is skipped by the parser and
+never stored, logged or sent. A response counts once however many lines
+repeat it, each is weighted by its model's list price per token type, and
+a transcript is read on from where the last pass stopped, so after the first
+pass only new lines are parsed. The result is a share of your work on this
+computer, not a share of the limit: chats in a browser or on another device
+leave no file here.
+
+**Claude Code's status line.** With the switch on, Claude Code runs
+`limvo.exe --statusline` after each response. That command reads the line the
+app saved last, colours it and exits, without starting the app or making a
+request. The Store version is started through the `limvo.exe` alias it
+registers.
 
 > **These endpoints are undocumented.** Their owners can change them at any
 > time. Limvo tolerates missing and new fields, keeps showing the last good
@@ -287,6 +324,16 @@ are honoured. One service failing never delays or blanks another.
 - Tokens stay in memory for the duration of one request and are never logged,
   stored or shown. Logs record only which source was used and HTTP status
   codes.
+- Session files: for the split by project, Limvo reads the Claude Code and
+  Codex session files on this computer and keeps only token counts, model
+  names, times and project folder names, in memory. The conversations are
+  never kept, and nothing of it leaves the computer.
+- Claude Code's `settings.json` is the one file of another app Limvo writes,
+  and only when you turn on _Claude Code status line_: it adds `statusLine`
+  and keeps every other setting as it was, in its order. A status line of
+  your own is never replaced, and a file that is not plain JSON is left
+  alone. Turning the switch off removes only Limvo's own entry, and the
+  saved line with it.
 - Copilot is read with the GitHub CLI's token, sent only to `api.github.com`.
   Like every other sign-in, Limvo only reads it.
 - Everything that touches credentials, the network and the system lives in the
@@ -294,7 +341,8 @@ are honoured. One service failing never delays or blanks another.
   security policy and can only call the commands listed in
   [`src-tauri/src/commands.rs`](src-tauri/src/commands.rs).
 - Logs: `%LOCALAPPDATA%\io.github.michu1810.limvo\logs`. Settings:
-  `%APPDATA%\io.github.michu1810.limvo\settings.json`.
+  `%APPDATA%\io.github.michu1810.limvo\settings.json`, and beside them
+  `statusline.json`, the line for Claude Code's status line while it is on.
 
 Found a security problem? Please follow [SECURITY.md](SECURITY.md) instead of
 opening a public issue.
@@ -320,14 +368,17 @@ Details for maintainers are in [docs/CODE-SIGNING.md](docs/CODE-SIGNING.md).
 
 ## Troubleshooting
 
-| Symptom                        | Try this                                                                                         |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| A service has no tab           | Sign in to that service's own app on this computer. Limvo checks again every two minutes.        |
-| _Your ... sign-in expired_     | Open that service's app (or run `claude` / `codex`); they renew the sign-in themselves.          |
-| _Offline. Last reading ..._    | No connection to the service, or it asked to slow down. Limvo retries with back-off.             |
-| The taskbar reading is missing | Check _Settings > Show in taskbar_, a full-screen window on that monitor, or a vertical taskbar. |
-| Numbers look stale             | _Refresh_ in the flyout. Adaptive mode slows down after five idle minutes.                       |
-| Something else                 | Attach the newest file from the logs folder to an issue. It contains no tokens.                  |
+| Symptom                              | Try this                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| A service has no tab                 | Sign in to that service's own app on this computer. Limvo checks again every two minutes.         |
+| _Your ... sign-in expired_           | Open that service's app (or run `claude` / `codex`); they renew the sign-in themselves.           |
+| _Offline. Last reading ..._          | No connection to the service, or it asked to slow down. Limvo retries with back-off.              |
+| The taskbar reading is missing       | Check _Settings > Show in taskbar_, a full-screen window on that monitor, or a vertical taskbar.  |
+| Numbers look stale                   | _Refresh_ in the flyout. Adaptive mode slows down after five idle minutes.                        |
+| No projects in the flyout            | Projects come from Claude Code or Codex sessions on this computer; chats in a browser leave none. |
+| Status line: _Limvo is not running_  | Start Limvo; the line comes back with the next reading.                                           |
+| _Claude Code status line_ greyed out | You have a status line of your own in Claude Code; Limvo leaves it alone.                         |
+| Something else                       | Attach the newest file from the logs folder to an issue. It contains no tokens.                   |
 
 ## Build from source
 

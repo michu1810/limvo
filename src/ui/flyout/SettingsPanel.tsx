@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { bridge, type NotifyLevels, type RefreshMode, type Settings } from "../../bridge";
+import type { StatuslineState } from "../../bridge/types";
 import type { ProviderReport } from "../../core/snapshot";
 import { useI18n } from "../../i18n/I18nProvider";
 import { Segmented, SwitchRow } from "../controls";
@@ -14,11 +15,14 @@ export function SettingsPanel({
   reports,
   onBack,
   onLanguage,
+  onStatusline,
 }: {
   settings: Settings | null;
   reports: readonly ProviderReport[];
   onBack: () => void;
   onLanguage: () => void;
+  /** Called after the Claude Code status line was turned on, to save its first line. */
+  onStatusline: () => void;
 }) {
   const { t, locale, format } = useI18n();
   const [launchAtLogin, setLaunchAtLogin] = useState<boolean | null>(null);
@@ -27,10 +31,12 @@ export function SettingsPanel({
   // nor a launch-at-login switch (it starts with Windows by default, and the
   // user turns that off in Windows' Startup apps). Unknown until the host says.
   const [store, setStore] = useState<boolean | null>(null);
+  const [statusline, setStatusline] = useState<StatuslineState | null>(null);
 
   useEffect(() => {
     bridge.getLaunchAtLogin().then(setLaunchAtLogin);
     bridge.hostInfo().then((host) => setStore(host.store));
+    bridge.statuslineState().then(setStatusline);
   }, []);
 
   // The host registers the shortcut when the setting changes; ask which one took.
@@ -120,6 +126,34 @@ export function SettingsPanel({
           checked={settings?.desktopCard ?? false}
           onChange={(desktopCard) => update({ desktopCard })}
         />
+        {statusline !== null && statusline !== "unavailable" && (
+          <SwitchRow
+            label={t("statuslineSwitch")}
+            hint={
+              statusline === "other"
+                ? t("statuslineOther")
+                : statusline === "unreadable"
+                  ? t("statuslineUnreadable")
+                  : statusline === "unsafe_path"
+                    ? t("statuslineUnsafe")
+                    : t("statuslineHint")
+            }
+            checked={statusline === "on"}
+            disabled={
+              statusline === "other" || statusline === "unreadable" || statusline === "unsafe_path"
+            }
+            onChange={async (enabled) => {
+              try {
+                const state = await bridge.setStatusline(enabled);
+                setStatusline(state);
+                if (state === "on") onStatusline();
+              } catch {
+                // The file could not be written; show what it says now.
+                setStatusline(await bridge.statuslineState().catch(() => null));
+              }
+            }}
+          />
+        )}
         <SwitchRow
           label={t("notifications")}
           hint={t("notificationsHint")}

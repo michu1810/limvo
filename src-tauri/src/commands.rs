@@ -11,10 +11,12 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::accounts::{self, Account, AccountError, Service};
 use crate::flyout;
+use crate::local_usage::{self, LocalUsage};
 #[cfg(windows)]
 use crate::package;
 use crate::settings::{Settings, SettingsPatch};
 use crate::snapshot::ProviderReport;
+use crate::statusline::{self, InstallState, Line as StatusLine};
 use crate::system::{self, HostInfo};
 use crate::updater::{self, AvailableUpdate};
 use crate::{AppState, card, events, tray, widgets};
@@ -239,12 +241,28 @@ pub async fn add_account(
         folder,
     };
     log::info!("adding {} as {}", account.service.name(), account.id);
+    if account.service == Service::Claude {
+        follow_statusline(&account.folder, true);
+    }
     change_accounts(&app, |accounts| accounts.push(account))
 }
 
-/// Forgets an extra account. Its folder and sign-in stay as they are.
+/// Forgets an extra account. Its folder and sign-in stay as they are, except
+/// for Limvo's status line, which goes with it.
 #[tauri::command]
 pub fn remove_account(app: AppHandle, id: String) -> Result<Settings, String> {
+    let leaving = app
+        .state::<AppState>()
+        .settings
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .accounts
+        .iter()
+        .find(|account| account.id == id && account.service == Service::Claude)
+        .map(|account| account.folder.clone());
+    if let Some(folder) = leaving {
+        follow_statusline(&folder, false);
+    }
     change_accounts(&app, |accounts| accounts.retain(|account| account.id != id))
 }
 
@@ -304,6 +322,36 @@ async fn pick_folder(app: &AppHandle, title: String) -> Option<std::path::PathBu
     picked?.into_path().ok()
 }
 
+/// How the work logged by an account's coding tool splits between projects
+/// over the current period of its main limit, and its hours over two weeks.
+/// `None` for a service without local session files.
+#[tauri::command]
+pub async fn local_usage(app: AppHandle, provider_id: String) -> Option<LocalUsage> {
+    let state = app.state::<AppState>();
+    let accounts = state
+        .settings
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .accounts
+        .clone();
+    let source = crate::providers::all(&accounts)
+        .into_iter()
+        .find(|provider| provider.id() == provider_id)?
+        .local_sessions()?;
+    let now = jiff::Timestamp::now().as_millisecond();
+    let since = state
+        .poller
+        .report(&provider_id)
+        .and_then(|report| report.snapshot)
+        .and_then(|snapshot| snapshot.headline)
+        .and_then(|headline| local_usage::period_start(&headline, now))
+        .unwrap_or(now - local_usage::DEFAULT_PERIOD_MS);
+    tauri::async_runtime::spawn_blocking(move || local_usage::read(&source, since, now))
+        .await
+        .ok()
+        .flatten()
+}
+
 /// The newer version found by the last check, if any.
 #[tauri::command]
 pub fn get_update(app: AppHandle) -> Option<AvailableUpdate> {
@@ -320,6 +368,162 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn quit(app: AppHandle) {
     app.exit(0);
+}
+
+/// Whether Claude Code's status line is Limvo's, someone else's or none,
+/// as the main Claude Code folder has it.
+#[tauri::command]
+pub fn statusline_state() -> InstallState {
+    crate::providers::claude::default_folder().map_or(InstallState::Unavailable, |folder| {
+        statusline::state(&folder)
+    })
+}
+
+/// Turns Limvo's line in Claude Code's status line on or off, in the main
+/// Claude Code folder and in the folder of every extra Claude account, so a
+/// session of any account shows its own line. A folder with a status line of
+/// the user's own keeps it.
+#[tauri::command]
+pub fn set_statusline(app: AppHandle, enabled: bool) -> Result<InstallState, String> {
+    let Some(main) = crate::providers::claude::default_folder() else {
+        return Ok(InstallState::Unavailable);
+    };
+    let exe = statusline_exe().ok_or("Limvo could not find its own program file")?;
+    // Turning off needs no command, so it works whatever the path holds.
+    let command = match statusline::command_for(&exe) {
+        Some(command) => command,
+        None if enabled => {
+            log::warn!("Limvo's path cannot be written into a shell command safely");
+            return Ok(InstallState::UnsafePath);
+        }
+        None => String::new(),
+    };
+    let extra: Vec<std::path::PathBuf> = app
+        .state::<AppState>()
+        .settings
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .accounts
+        .iter()
+        .filter(|account| account.service == Service::Claude)
+        .map(|account| account.folder.clone())
+        .collect();
+    // The main folder first: its state is the switch's, so extra accounts
+    // never end up with a line the switch does not show.
+    let state = statusline::set(&main, enabled, &command).map_err(|error| error.to_string())?;
+    // Only when the main folder took the change; a status line of the user's
+    // own there means the switch stays as it is everywhere.
+    let took = state
+        == if enabled {
+            InstallState::On
+        } else {
+            InstallState::Off
+        };
+    for folder in extra.iter().filter(|_| took) {
+        if let Err(error) = statusline::set(folder, enabled, &command) {
+            log::warn!("an extra account's status line could not be changed: {error}");
+        }
+    }
+    if took
+        && !enabled
+        && let Ok(dir) = app.path().app_config_dir()
+    {
+        statusline::forget(&dir);
+    }
+    log::info!("Claude Code status line: {state:?}");
+    Ok(state)
+}
+
+/// Gives an extra Claude account added while the status line is on the same
+/// line, or takes it from one being removed.
+fn follow_statusline(folder: &std::path::Path, enabled: bool) {
+    if statusline_state() != InstallState::On {
+        return;
+    }
+    let command = if enabled {
+        match statusline_exe().and_then(|exe| statusline::command_for(&exe)) {
+            Some(command) => command,
+            None => return,
+        }
+    } else {
+        String::new()
+    };
+    if let Err(error) = statusline::set(folder, enabled, &command) {
+        log::warn!("an extra account's status line could not be changed: {error}");
+    }
+}
+
+/// At start-up, points Limvo's status line in every Claude Code folder at the
+/// program that is running, in case Limvo moved. Development builds leave it
+/// alone, so trying one never takes the status line from the installed app.
+pub fn keep_statusline_current(accounts: &[Account]) {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let Some(command) = statusline_exe().and_then(|exe| statusline::command_for(&exe)) else {
+        return;
+    };
+    let folders = crate::providers::claude::default_folder()
+        .into_iter()
+        .chain(
+            accounts
+                .iter()
+                .filter(|account| account.service == Service::Claude)
+                .map(|account| account.folder.clone()),
+        );
+    for folder in folders {
+        match statusline::refresh(&folder, &command) {
+            Ok(true) => log::info!("the Claude Code status line follows Limvo to its new place"),
+            Ok(false) => {}
+            Err(error) => log::warn!("the Claude Code status line could not be updated: {error}"),
+        }
+    }
+}
+
+/// The program Claude Code should run. The Store build lives in a folder no
+/// other program may start it from, so it is started through the alias the
+/// package registers instead.
+fn statusline_exe() -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    if package::is_packaged() {
+        return std::env::var_os("LOCALAPPDATA").map(|dir| {
+            std::path::PathBuf::from(dir)
+                .join("Microsoft")
+                .join("WindowsApps")
+                .join("limvo.exe")
+        });
+    }
+    std::env::current_exe().ok()
+}
+
+/// The lines for Claude Code's status line, worded by the flyout. Saved only
+/// while Limvo's status line is on.
+#[tauri::command]
+pub fn publish_statusline(app: AppHandle, lines: Vec<StatusLine>, paused: String) {
+    if statusline_state() != InstallState::On {
+        return;
+    }
+    let Ok(dir) = app.path().app_config_dir() else {
+        return;
+    };
+    let accounts = app
+        .state::<AppState>()
+        .settings
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .accounts
+        .clone();
+    let providers = crate::providers::all(&accounts);
+    let folder_of = |id: &str| {
+        providers
+            .iter()
+            .find(|provider| provider.id() == id)
+            .and_then(|provider| provider.local_sessions())
+            .and_then(|source| source.folder())
+    };
+    if let Err(error) = statusline::publish(&dir, lines, &paused, folder_of) {
+        log::warn!("the status line could not be saved: {error}");
+    }
 }
 
 /// A loose BCP 47 check: letters, digits and hyphens, as `Intl` accepts.
