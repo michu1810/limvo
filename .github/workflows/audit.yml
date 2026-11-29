@@ -32,13 +32,22 @@ jobs:
         with:
           toolchain: stable
 
-      # A prebuilt cargo-deny, checked against the SHA-256 the action lists
-      # for that version. With no fallback it never builds or fetches a
-      # binary it cannot verify.
-      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
-        with:
-          tool: cargo-deny@0.21.0
-          fallback: none
+      # The prebuilt cargo-deny from its own release, used only when it
+      # matches the SHA-256 pinned here (the digest GitHub lists for that
+      # release asset). No extra action is needed, so the repository's list
+      # of allowed actions stays as it is.
+      - name: Install cargo-deny
+        env:
+          VERSION: 0.21.0
+          SHA256: a2170b854ff697e79e39c4c538981c9c1bdd803addbae6719a4cb66b4585a903
+        run: |
+          name="cargo-deny-$VERSION-x86_64-unknown-linux-musl"
+          curl --proto '=https' --tlsv1.2 -sSfL -o "$RUNNER_TEMP/$name.tar.gz" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/$VERSION/$name.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/$name.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$name.tar.gz" -C "$RUNNER_TEMP"
+          install -D -m 0755 "$RUNNER_TEMP/$name/cargo-deny" "$HOME/.cargo/bin/cargo-deny"
+          cargo deny --version
 
       # Fetches the RustSec database fresh on every run.
       - name: Core advisories (RustSec)
