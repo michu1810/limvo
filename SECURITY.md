@@ -38,6 +38,14 @@ reproduce. You can expect a first answer within a week.
   `cloudcode-pa.googleapis.com`), over HTTPS, each with its own token, and the
   update feed on GitHub Releases (`github.com`, served from
   `objects.githubusercontent.com`), which gets no token at all.
+- Dependencies are checked against the published security advisories.
+  Every pull request, every push to `develop` and `main`, and every release
+  checks the Rust crates against the RustSec database (`cargo deny`:
+  any vulnerable, unsound, unmaintained or yanked crate in the Windows build)
+  and the npm packages against the npm advisories (any severity in the
+  interface, high or critical in the build tools), and verifies the npm
+  registry signatures. A release does not start while this check fails. Any
+  ignored advisory is listed with its reason in `src-tauri/deny.toml`.
 - Updates install only when their minisign signature matches the public key
   in `src-tauri/tauri.conf.json`. The private key lives only in the `release`
   environment of this repository, which serves `v*` tag runs after the

@@ -6,6 +6,8 @@ All notable changes to Limvo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
 ### Added
 
 - Projects this week: under the split by product, which projects your
@@ -28,6 +30,14 @@ All notable changes to Limvo are listed here. The format follows
 
 - A period with many readings is thinned out instead of losing its start,
   so the chart always spans the whole period.
+
+### Security
+
+- Updated `url` to 2.5.9 (RUSTSEC-2026-0592) and `cookie` to 0.18.3
+  (RUSTSEC-2026-0594), both used inside Tauri.
+- Pull requests, pushes to `develop` and `main`, and releases now check the
+  Rust crates and npm packages against the published security advisories,
+  and a release does not start while that check fails.
 
 ## [0.5.2] - 2026-11-12
 
