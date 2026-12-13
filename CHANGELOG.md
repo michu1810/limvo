@@ -6,6 +6,8 @@ All notable changes to Limvo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-13
+
 ### Changed
 
 - Google Antigravity is off until you turn it on in _Settings > Google
