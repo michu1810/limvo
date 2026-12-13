@@ -58,9 +58,59 @@ describe("evaluate", () => {
       ]),
     ).toEqual([
       { kind: "threshold", level: 80 },
-      { kind: "reset" },
+      { kind: "reset", peak: 90, endedAt: WEEK_A, summary: false },
       { kind: "threshold", level: 80 },
     ]);
+  });
+
+  it("sums up every used period when asked to", () => {
+    const policy = headlinePolicy("standard", true, true);
+    expect(
+      run(
+        [
+          [30, WEEK_A],
+          [1, WEEK_B],
+        ],
+        policy,
+      ),
+    ).toEqual([null, { kind: "reset", peak: 30, endedAt: WEEK_A, summary: true }]);
+  });
+
+  it("takes a reset time the service nudged for the same period", () => {
+    const policy = headlinePolicy("standard", true, true);
+    const first = evaluate(
+      { percent: 50.4, resetsAt: WEEK_A, periodSeconds: null },
+      undefined,
+      policy,
+      NOW,
+    );
+    const nudged = evaluate(
+      { percent: 50.2, resetsAt: "2026-11-10T07:00:01Z", periodSeconds: null },
+      first.memory,
+      policy,
+      NOW,
+    );
+    expect(nudged.alert).toBeNull();
+    expect(nudged.memory.resetsAt).toBe("2026-11-10T07:00:01Z");
+    expect(nudged.memory.peak).toBe(50.4);
+  });
+
+  it("does not sum up a quiet period long after it ended", () => {
+    const policy = headlinePolicy("standard", true, true);
+    const late = new Date("2026-11-12T07:00:00Z");
+    const first = evaluate(
+      { percent: 30, resetsAt: WEEK_A, periodSeconds: null },
+      undefined,
+      policy,
+      NOW,
+    );
+    const next = evaluate(
+      { percent: 1, resetsAt: WEEK_B, periodSeconds: null },
+      first.memory,
+      policy,
+      late,
+    );
+    expect(next.alert).toBeNull();
   });
 
   it("keeps a quiet week quiet", () => {

@@ -76,6 +76,7 @@ export const tauriBridge: Bridge = {
   statuslineState: () => invoke<StatuslineState>("statusline_state"),
   setStatusline: (enabled) => invoke<StatuslineState>("set_statusline", { enabled }),
   publishStatusline: (lines, paused) => invoke("publish_statusline", { lines, paused }),
+  exportHistory: (csv, title) => invoke<boolean>("export_history", { csv, title }),
   openUsagePage: (providerId) => invoke("open_usage_page", { providerId }),
   fitFlyout: (height) => invoke("fit_flyout", { height }),
   fitStrip: (width) => invoke("fit_strip", { width }),

@@ -117,6 +117,10 @@ fn shares_work_between_projects_and_counts_each_response_once() {
     assert_eq!(shares(&usage), [("shop".into(), 75), ("blog".into(), 25)]);
     assert_eq!(usage.projects[0].models[0].name, "Opus 5.5");
     assert!((usage.projects[0].models[0].share - 100.0).abs() < 1e-9);
+    // 800 000 output tokens of Opus 5.5 at its list price, each response counted once.
+    let expected = price::claude("claude-opus-5-5").unwrap().output * 0.8;
+    let cost = usage.api_cost_usd.expect("Claude Code work has a price");
+    assert!((cost - expected).abs() < 1e-9, "{cost} against {expected}");
 }
 
 #[test]
@@ -432,6 +436,10 @@ fn codex_sessions_are_read_compressed_and_filed_under_their_repository() {
         "the sample session works in C:\\work\\shop: {names:?}"
     );
     assert_eq!(usage.source, SourceKind::Codex);
+    assert_eq!(
+        usage.api_cost_usd, None,
+        "Codex weights are proportions, not prices"
+    );
 }
 
 #[test]

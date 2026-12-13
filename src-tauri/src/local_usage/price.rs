@@ -4,8 +4,10 @@
 //! input token, a cache read a small fraction of one, and a larger model more
 //! than a smaller one. Weighting every response by the list price of its model
 //! makes a project that ran Fable for an hour weigh more than one that ran
-//! Haiku all day, as it does against the limit. Only the proportions matter;
-//! the interface shows shares, never these amounts.
+//! Haiku all day, as it does against the limit. For shares only the
+//! proportions matter. The Claude prices are the real list prices, so their
+//! sum is also shown, when the user asks, as what the work would have cost
+//! through the API; the Codex weights are proportions only and never shown.
 
 /// List prices in dollars per million tokens.
 #[derive(Debug, Clone, Copy, PartialEq)]

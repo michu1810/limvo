@@ -41,6 +41,26 @@ pub enum NotifyLevels {
     Reached,
 }
 
+/// Hours of the day, in local time, when no notification is shown: from
+/// `start` up to `end`, past midnight when `end` comes first (22 to 7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuietHours {
+    pub start: u8,
+    pub end: u8,
+}
+
+impl QuietHours {
+    /// Whole hours of one day, and not the same hour twice, which would mean
+    /// either never or always.
+    fn is_valid(self) -> bool {
+        self.start < 24 && self.end < 24 && self.start != self.end
+    }
+}
+
+/// The most services that can be muted, and the longest name one can have.
+const MAX_MUTED: usize = 16;
+const MAX_SERVICE_ID: usize = 40;
+
 /// Top-left corner of the desktop card, in physical screen pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CardPosition {
@@ -65,6 +85,19 @@ pub struct Settings {
     pub notify_levels: NotifyLevels,
     /// The early warning when the pace would empty the main limit before its reset.
     pub notify_forecast: bool,
+    /// A notification when a five-hour session that got close to its limit resets.
+    pub notify_session: bool,
+    /// A short summary of a main limit's period when it ends.
+    pub notify_summary: bool,
+    /// Hours without notifications, or `None` for none.
+    pub quiet_hours: Option<QuietHours>,
+    /// Services (`claude`, `codex`, ...) whose notifications are off; extra
+    /// accounts follow their service.
+    pub muted_services: Vec<String>,
+    /// The work of the coding tools at API list prices, next to their projects.
+    pub show_api_cost: bool,
+    /// The readings saved as `status.json` for other programs and `limvo.exe --status`.
+    pub share_status: bool,
     pub refresh: RefreshMode,
     /// The card pinned to the desktop.
     pub desktop_card: bool,
@@ -93,6 +126,12 @@ impl Default for Settings {
             notifications: true,
             notify_levels: NotifyLevels::Standard,
             notify_forecast: true,
+            notify_session: true,
+            notify_summary: true,
+            quiet_hours: None,
+            muted_services: Vec::new(),
+            show_api_cost: false,
+            share_status: false,
             refresh: RefreshMode::Adaptive,
             desktop_card: false,
             card_position: None,
@@ -119,6 +158,13 @@ pub struct SettingsPatch {
     pub notifications: Option<bool>,
     pub notify_levels: Option<NotifyLevels>,
     pub notify_forecast: Option<bool>,
+    pub notify_session: Option<bool>,
+    pub notify_summary: Option<bool>,
+    #[serde(default, deserialize_with = "present")]
+    pub quiet_hours: Option<Option<QuietHours>>,
+    pub muted_services: Option<Vec<String>>,
+    pub show_api_cost: Option<bool>,
+    pub share_status: Option<bool>,
     pub refresh: Option<RefreshMode>,
     pub desktop_card: Option<bool>,
     #[serde(default, deserialize_with = "present")]
@@ -160,6 +206,27 @@ impl Settings {
         if let Some(forecast) = patch.notify_forecast {
             self.notify_forecast = forecast;
         }
+        if let Some(session) = patch.notify_session {
+            self.notify_session = session;
+        }
+        if let Some(summary) = patch.notify_summary {
+            self.notify_summary = summary;
+        }
+        if let Some(quiet) = patch.quiet_hours {
+            // Hours that do not make a span leave the setting as it was.
+            if quiet.is_none_or(QuietHours::is_valid) {
+                self.quiet_hours = quiet;
+            }
+        }
+        if let Some(muted) = patch.muted_services {
+            self.muted_services = clean_muted(muted);
+        }
+        if let Some(cost) = patch.show_api_cost {
+            self.show_api_cost = cost;
+        }
+        if let Some(share) = patch.share_status {
+            self.share_status = share;
+        }
         if let Some(refresh) = patch.refresh {
             self.refresh = refresh;
         }
@@ -190,6 +257,34 @@ impl Settings {
     }
 }
 
+/// The muted services worth keeping: short lowercase ids, each once, at most
+/// [`MAX_MUTED`]. Anything else is dropped.
+fn clean_muted(muted: Vec<String>) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::new();
+    for id in muted {
+        let valid = !id.is_empty()
+            && id.len() <= MAX_SERVICE_ID
+            && id
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+        if valid && !kept.contains(&id) && kept.len() < MAX_MUTED {
+            kept.push(id);
+        }
+    }
+    kept
+}
+
+impl Settings {
+    /// Holds a file edited by hand to the same bounds as a patch.
+    fn sanitized(mut self) -> Self {
+        if self.quiet_hours.is_some_and(|quiet| !quiet.is_valid()) {
+            self.quiet_hours = None;
+        }
+        self.muted_services = clean_muted(std::mem::take(&mut self.muted_services));
+        self
+    }
+}
+
 #[derive(Debug)]
 pub struct SettingsStore {
     path: PathBuf,
@@ -205,13 +300,16 @@ impl SettingsStore {
     /// A missing or unreadable file yields the defaults; a corrupt one is logged and kept on disk.
     pub fn load(&self) -> Settings {
         match std::fs::read_to_string(&self.path) {
-            Ok(text) => serde_json::from_str(&text).unwrap_or_else(|error| {
-                log::warn!(
-                    "ignoring unreadable settings at {}: {error}",
-                    self.path.display()
-                );
-                Settings::default()
-            }),
+            Ok(text) => serde_json::from_str::<Settings>(&text).map_or_else(
+                |error| {
+                    log::warn!(
+                        "ignoring unreadable settings at {}: {error}",
+                        self.path.display()
+                    );
+                    Settings::default()
+                },
+                Settings::sanitized,
+            ),
             Err(_) => Settings::default(),
         }
     }
@@ -303,6 +401,54 @@ mod tests {
         let saved = serde_json::to_value(&settings).unwrap();
         assert_eq!(saved["notifyLevels"], "early");
         assert!(serde_json::from_str::<SettingsPatch>(r#"{"notifyLevels": "often"}"#).is_err());
+    }
+
+    #[test]
+    fn quiet_hours_take_a_span_and_refuse_the_rest() {
+        let mut settings = Settings::default();
+        settings.apply(serde_json::from_str(r#"{"quietHours": {"start": 22, "end": 7}}"#).unwrap());
+        assert_eq!(settings.quiet_hours, Some(QuietHours { start: 22, end: 7 }));
+        settings.apply(serde_json::from_str(r#"{"quietHours": {"start": 8, "end": 8}}"#).unwrap());
+        settings.apply(serde_json::from_str(r#"{"quietHours": {"start": 25, "end": 7}}"#).unwrap());
+        assert_eq!(settings.quiet_hours, Some(QuietHours { start: 22, end: 7 }));
+        settings.apply(serde_json::from_str(r#"{"quietHours": null}"#).unwrap());
+        assert_eq!(settings.quiet_hours, None);
+    }
+
+    #[test]
+    fn muted_services_keep_short_ids_once() {
+        let mut settings = Settings::default();
+        settings.apply(
+            serde_json::from_str(r#"{"mutedServices": ["cursor", "cursor", "../x", "", "codex"]}"#)
+                .unwrap(),
+        );
+        assert_eq!(
+            settings.muted_services,
+            vec!["cursor".to_owned(), "codex".to_owned()]
+        );
+        let many: Vec<String> = (0..40).map(|n| format!("s{n}")).collect();
+        settings
+            .apply(serde_json::from_value(serde_json::json!({ "mutedServices": many })).unwrap());
+        assert_eq!(settings.muted_services.len(), MAX_MUTED);
+    }
+
+    #[test]
+    fn a_file_edited_by_hand_is_held_to_the_same_bounds() {
+        let settings: Settings = serde_json::from_str(
+            r#"{"quietHours": {"start": 30, "end": 6}, "mutedServices": ["cursor", "Cursor!"]}"#,
+        )
+        .unwrap();
+        let settings = settings.sanitized();
+        assert_eq!(settings.quiet_hours, None);
+        assert_eq!(settings.muted_services, vec!["cursor".to_owned()]);
+    }
+
+    #[test]
+    fn new_switches_default_to_quiet_sharing() {
+        let settings: Settings = serde_json::from_str("{}").unwrap();
+        assert!(settings.notify_session && settings.notify_summary);
+        assert!(!settings.show_api_cost && !settings.share_status);
+        assert!(settings.quiet_hours.is_none() && settings.muted_services.is_empty());
     }
 
     #[test]

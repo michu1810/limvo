@@ -312,6 +312,7 @@ fn publish(app: &AppHandle, handle: &PollerHandle) {
         .find_map(|report| report.snapshot.as_ref()?.headline.as_ref())
         .map(|headline| headline.percent);
     crate::tray::show_level(app, level);
+    crate::share_status(app, &reports);
     if let Err(error) = app.emit(events::REPORT_UPDATED, reports) {
         log::warn!("could not publish the reports: {error}");
     }

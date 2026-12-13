@@ -5,15 +5,24 @@ import {
   type AlertMemory,
   evaluate,
   headlinePolicy,
+  mayNotify,
   SECONDARY_POLICY,
 } from "../core/alerts";
 import type { WindowHistory } from "../core/history";
 import { computePace, usageBudget } from "../core/pace";
 import { limitKey, visibleReports } from "../core/pins";
+import {
+  evaluateSession,
+  nextSessionCheck,
+  type SessionMemory,
+  sessionWindow,
+} from "../core/sessions";
 import type { ProviderReport, UsageWindow } from "../core/snapshot";
+import { periodSummary } from "../core/summary";
 import { dayPlan, localDay, todayWarningDue } from "../core/today";
 import { type I18n, useI18n } from "../i18n/I18nProvider";
 import { headlineLabel, windowLabel } from "./labels";
+import { loadTopProjects } from "./useLocalUsage";
 
 const STORAGE_KEY = "limvo.alerts.v1";
 
@@ -37,12 +46,18 @@ export function useAlerts(
     const memory = load();
     const named = visibleReports(reports).length > 1;
     const now = new Date();
-    const headline = headlinePolicy(settings.notifyLevels, settings.notifyForecast);
+    const headline = headlinePolicy(
+      settings.notifyLevels,
+      settings.notifyForecast,
+      settings.notifySummary,
+    );
+    const topProjects = loadTopProjects();
 
     for (const report of reports) {
       const snapshot = report.snapshot;
       if (report.state !== "ok" || !snapshot) continue;
       const prefix = named ? `${report.providerName}: ` : "";
+      const allowed = mayNotify(settings, report.serviceId, now);
       const watched = [
         ...(snapshot.headline
           ? [
@@ -50,6 +65,7 @@ export function useAlerts(
                 window: snapshot.headline,
                 policy: headline,
                 label: headlineLabel(snapshot.headline, i18n),
+                isHeadline: true,
               },
             ]
           : []),
@@ -57,10 +73,11 @@ export function useAlerts(
           window,
           policy: SECONDARY_POLICY,
           label: windowLabel(window, i18n),
+          isHeadline: false,
         })),
       ];
 
-      for (const { window, policy, label } of watched) {
+      for (const { window, policy, label, isHeadline } of watched) {
         const key = limitKey(report.providerId, window.id);
         // Before several services, memory was keyed by window alone; that was Claude.
         const previous =
@@ -68,13 +85,105 @@ export function useAlerts(
         const result = evaluate(window, previous, policy, now);
         memory[key] = result.memory;
         // Memory is always updated, so turning notifications back on never replays old news.
-        if (result.alert && settings.notifications)
-          bridge.notify(toast(result.alert, window, `${prefix}${label}`, now, i18n));
+        if (!result.alert || !allowed) continue;
+        // A session's end is told by the clock below, on time even when the
+        // service stops reporting it; this one would repeat it, or come hours late.
+        if (result.alert.kind === "reset" && window.kind === "session") continue;
+        const message = toast(result.alert, window, `${prefix}${label}`, now, i18n);
+        if (result.alert.kind === "reset" && result.alert.summary && isHeadline) {
+          const summary = periodSummary(
+            result.alert.peak,
+            result.alert.endedAt,
+            window.periodSeconds,
+            latestHistories.current[report.providerId]?.past ?? [],
+            topProjects[report.providerId],
+          );
+          message.body = summaryBody(summary, i18n);
+        }
+        bridge.notify(message);
       }
     }
     save(memory);
     warnAboutToday(reports, settings, latestHistories.current, now, named, i18n);
+    const sessions = announceSessionResets(reports, settings, now, named, i18n);
+
+    // Read again as the next busy session resets, so its notification is on time.
+    const at = nextSessionCheck(sessions, now);
+    if (at === null || !settings.notifySession) return;
+    const timer = setTimeout(
+      () => void bridge.refresh(),
+      at - now.getTime() + SESSION_CHECK_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
   }, [reports, settings, i18n]);
+}
+
+/** After a reset, give the service a moment to report the new session. */
+const SESSION_CHECK_DELAY_MS = 30_000;
+const SESSIONS_KEY = "limvo.sessions.v1";
+
+/**
+ * Tells when a five-hour session that got close to its limit is over, so
+ * the user knows they can get back to work. Returns the sessions it keeps
+ * watching.
+ */
+function announceSessionResets(
+  reports: readonly ProviderReport[],
+  settings: Settings,
+  now: Date,
+  named: boolean,
+  i18n: I18n,
+): Record<string, SessionMemory | null> {
+  const memory = loadSessions();
+  for (const report of reports) {
+    const snapshot = report.snapshot;
+    // Only a fresh reading says a session is missing; a failed one says nothing.
+    if (report.state !== "ok" || !snapshot) continue;
+    const window = sessionWindow(snapshot.headline, snapshot.windows);
+    const result = evaluateSession(window, memory[report.providerId] ?? null, now);
+    memory[report.providerId] = result.memory;
+    if (!result.announce || !settings.notifySession) continue;
+    if (!mayNotify(settings, report.serviceId, now)) continue;
+    const prefix = named ? `${report.providerName}: ` : "";
+    const label = i18n.t("windowSession");
+    bridge.notify({
+      title: i18n.t("notifyResetTitle", { window: `${prefix}${label}` }),
+      body: i18n.t("notifySessionResetBody"),
+    });
+  }
+  saveSessions(memory);
+  return memory;
+}
+
+function loadSessions(): Record<string, SessionMemory | null> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(SESSIONS_KEY) ?? "{}");
+    return parsed && typeof parsed === "object"
+      ? (parsed as Record<string, SessionMemory | null>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveSessions(memory: Record<string, SessionMemory | null>) {
+  try {
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify(memory));
+  } catch {
+    // Storage can be unavailable; the worst case is one missed or repeated notification.
+  }
+}
+
+/** "Peak 87% · average 64% · most work in limvo", after the allowance is back. */
+function summaryBody(summary: ReturnType<typeof periodSummary>, { t, format }: I18n): string {
+  const parts = [
+    t("summaryPeak", { percent: format.percent(summary.peak) }),
+    ...(summary.average === null
+      ? []
+      : [t("summaryAverage", { percent: format.percent(summary.average) })]),
+    ...(summary.project ? [t("summaryProject", { project: summary.project })] : []),
+  ];
+  return `${t("notifyResetBody")} ${parts.join(" · ")}`;
 }
 
 /**
@@ -101,7 +210,7 @@ function warnAboutToday(
       continue;
     warned[key] = localDay(now);
     changed = true;
-    if (!settings.notifications || !settings.notifyForecast) continue;
+    if (!mayNotify(settings, report.serviceId, now) || !settings.notifyForecast) continue;
     const { t, format } = i18n;
     const prefix = named ? `${report.providerName}: ` : "";
     bridge.notify({

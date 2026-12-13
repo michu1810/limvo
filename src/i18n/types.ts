@@ -224,6 +224,55 @@ export interface Messages {
 
   /** Limvo's own folder has characters a shell could read as a command, so it will not add one. */
   statuslineUnsafe: string;
+
+  /** Switch for the notification when a busy five-hour session resets. */
+  notifySession: string;
+  notifySessionHint: string;
+  /** Body of that notification; its title is `notifyResetTitle`. */
+  notifySessionResetBody: string;
+  /** Switch for the summary in the notification that a week or month reset. */
+  notifySummary: string;
+  notifySummaryHint: string;
+  /** Parts of that summary, joined with " · " after `notifyResetBody`. Placeholder `{percent}`. */
+  summaryPeak: string;
+  /** Lowercase, it follows `summaryPeak`. Placeholder `{percent}`: the peak of the periods before. */
+  summaryAverage: string;
+  /** Lowercase. Placeholder `{project}`: a folder name. */
+  summaryProject: string;
+  /** Switch for hours without notifications. */
+  quietHours: string;
+  /** Placeholders `{start}` and `{end}`: clock times. */
+  quietHoursHint: string;
+  /** Labels of the two hour pickers. */
+  quietHoursFrom: string;
+  quietHoursTo: string;
+  /** Heading of the switches that turn each service's notifications on or off. */
+  notifyServices: string;
+  /** Under the past periods. Placeholders `{count}` and `{total}`, at least 4. */
+  planFitShortWeeks: string;
+  planFitShortMonths: string;
+  /** Placeholders `{percent}`, `{count}` and `{total}`. */
+  planFitRoomyWeeks: string;
+  planFitRoomyMonths: string;
+  /** Switch for the API cost estimate next to the projects. */
+  showApiCost: string;
+  showApiCostHint: string;
+  /** Row label under the projects. */
+  apiCost: string;
+  /** The amount, marked as approximate. Placeholder `{amount}`, for example "$214". */
+  apiCostValue: string;
+  /** Tooltip of that row. Placeholder `{tool}`, for example "Claude Code". */
+  apiCostHint: string;
+  /** Switch for `status.json` and `limvo.exe --status`; the command is not translated. */
+  shareStatus: string;
+  shareStatusHint: string;
+  /** The button that saves the history as a CSV file. */
+  exportHistory: string;
+  exportHistoryHint: string;
+  /** Title of the save dialog. */
+  exportHistoryTitle: string;
+  exportHistoryDone: string;
+  exportHistoryFailed: string;
 }
 
 export interface LocaleDefinition {

@@ -17,6 +17,11 @@ export interface LocalUsage {
   /** Quarter hours with any work since `hoursSince`, oldest first. */
   hours: HourShare[];
   hoursSince: string;
+  /**
+   * The period's work at API list prices, in US dollars: Claude Code only,
+   * `null` for Codex. An estimate, shown only when the user turns it on.
+   */
+  apiCostUsd: number | null;
 }
 
 export interface ProjectShare {

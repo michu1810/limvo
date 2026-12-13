@@ -22,6 +22,12 @@ export interface Account {
 /** Why the host refused a folder; `cancelled` means the dialog was closed. */
 export type AccountError = "cancelled" | "too_many" | "default_folder" | "duplicate" | "no_sign_in";
 
+/** Mirrors `QuietHours` in `src-tauri/src/settings.rs`: whole hours, 0 to 23, never equal. */
+export interface QuietHours {
+  start: number;
+  end: number;
+}
+
 /** Mirrors `Settings` in `src-tauri/src/settings.rs`. */
 export interface Settings {
   /** BCP 47 code chosen by the user, or `null` to follow the system language. */
@@ -34,6 +40,18 @@ export interface Settings {
   notifyLevels: NotifyLevels;
   /** The early warning when the pace would empty the main limit before its reset. */
   notifyForecast: boolean;
+  /** A notification when a five-hour session that got close to its limit resets. */
+  notifySession: boolean;
+  /** A short summary of a main limit's period when it ends. */
+  notifySummary: boolean;
+  /** Local hours without notifications, past midnight when `end` comes first; `null` for none. */
+  quietHours: QuietHours | null;
+  /** Services whose notifications are off; extra accounts follow their service. */
+  mutedServices: string[];
+  /** The work of the coding tools at API list prices, next to their projects. */
+  showApiCost: boolean;
+  /** The readings saved for other programs and `limvo.exe --status`. */
+  shareStatus: boolean;
   refresh: RefreshMode;
   desktopCard: boolean;
   /** The system-wide shortcut that opens the flyout. */
@@ -177,6 +195,12 @@ export interface Bridge {
   setStatusline(enabled: boolean): Promise<StatuslineState>;
   /** Hands the host the worded status lines, saved while the status line is on. */
   publishStatusline(lines: StatusLine[], paused: string): Promise<void>;
+
+  /**
+   * Saves `csv` where the user picks in the system save dialog titled
+   * `title`. Resolves `false` when the dialog was closed.
+   */
+  exportHistory(csv: string, title: string): Promise<boolean>;
 
   openUsagePage(providerId: string): Promise<void>;
   /** Tells the host how tall the flyout content is, so the window can fit it. */

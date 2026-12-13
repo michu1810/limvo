@@ -86,6 +86,20 @@ pub fn apply_patch(app: &AppHandle, mut patch: SettingsPatch) -> Result<Settings
     if before.desktop_card != after.desktop_card {
         card::set_visible(app, after.desktop_card, after.card_position);
     }
+    if before.share_status != after.share_status {
+        if after.share_status {
+            crate::share_status(app, &state.poller.reports());
+        } else if let Ok(dir) = app.path().app_config_dir() {
+            // Under the settings lock, after any write the poller started.
+            let settings = state
+                .settings
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            if !settings.share_status {
+                crate::status::forget(&dir);
+            }
+        }
+    }
     app.emit(events::SETTINGS_UPDATED, &after)
         .map_err(|error| error.to_string())?;
     Ok(after)
@@ -319,6 +333,58 @@ async fn pick_folder(app: &AppHandle, title: String) -> Option<std::path::PathBu
     }
     dialog.pick_folder(move |folder| {
         let _ = sender.send(folder);
+    });
+    let picked = receiver.await.ok().flatten();
+    flyout::hold_open(false);
+    if let Some(window) = app.get_webview_window(flyout::LABEL) {
+        let _ = window.set_focus();
+    }
+    picked?.into_path().ok()
+}
+
+/// The longest export accepted: the history of every account is far smaller.
+const MAX_EXPORT_BYTES: usize = 8 * 1024 * 1024;
+
+/// Saves the history the flyout keeps as a CSV file, where the user picks
+/// in the system dialog. The interface hands over the content only; the path
+/// never leaves the core. Answers `false` when the dialog was closed.
+#[tauri::command]
+pub async fn export_history(app: AppHandle, csv: String, title: String) -> Result<bool, String> {
+    if csv.len() > MAX_EXPORT_BYTES {
+        return Err("too_large".into());
+    }
+    let title: String = title.chars().take(80).collect();
+    let Some(path) = pick_save_file(&app, title).await else {
+        return Ok(false);
+    };
+    // A byte order mark, so Excel reads the names of projects and services as UTF-8.
+    let mut bytes = Vec::with_capacity(csv.len() + 3);
+    bytes.extend_from_slice(b"\xEF\xBB\xBF");
+    bytes.extend_from_slice(csv.as_bytes());
+    std::fs::write(&path, bytes).map_err(|error| {
+        log::warn!("the history could not be exported: {error}");
+        "write_failed".to_owned()
+    })?;
+    Ok(true)
+}
+
+async fn pick_save_file(app: &AppHandle, title: String) -> Option<std::path::PathBuf> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    // As with the folder dialog, the flyout stays open behind it.
+    flyout::hold_open(true);
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .set_file_name("limvo-history.csv")
+        .add_filter("CSV", &["csv"]);
+    if let Some(window) = app.get_webview_window(flyout::LABEL) {
+        dialog = dialog.set_parent(&window);
+    }
+    dialog.save_file(move |path| {
+        let _ = sender.send(path);
     });
     let picked = receiver.await.ok().flatten();
     flyout::hold_open(false);

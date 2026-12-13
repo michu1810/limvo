@@ -332,6 +332,7 @@ export function scenarioLocalUsage(
           ],
     hours: weights.map(({ at, weight }) => ({ at, share: (weight / total) * 100 })),
     hoursSince: new Date(start).toISOString(),
+    apiCostUsd: report.serviceId === "claude" ? 214.37 : null,
   };
 }
 

@@ -33,6 +33,12 @@ export function createBrowserBridge(): Bridge {
     notifications: true,
     notifyLevels: "standard",
     notifyForecast: true,
+    notifySession: true,
+    notifySummary: true,
+    quietHours: null,
+    mutedServices: [],
+    showApiCost: params.has("cost"),
+    shareStatus: false,
     refresh: "adaptive",
     desktopCard: false,
     shortcut: true,
@@ -161,6 +167,16 @@ export function createBrowserBridge(): Bridge {
               now(),
             ),
       ),
+
+    async exportHistory(csv) {
+      // The browser has no save dialog; download the file instead.
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      link.download = "limvo-history.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      return true;
+    },
 
     statuslineState: () => Promise.resolve(statuslineState),
     async setStatusline(enabled) {
