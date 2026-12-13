@@ -131,6 +131,7 @@ async fn call<T: for<'de> Deserialize<'de>>(
         .post(format!("{API}:{method}"))
         .header(AUTHORIZATION, format!("Bearer {}", sign_in.token))
         .header(CONTENT_TYPE, "application/json")
+        // The quota service expects the name Antigravity's own app sends.
         .header(USER_AGENT, "antigravity")
         .body(body.to_string())
         .send()

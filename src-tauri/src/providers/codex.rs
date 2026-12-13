@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use reqwest::StatusCode;
-use reqwest::header::{AUTHORIZATION, RETRY_AFTER, USER_AGENT};
+use reqwest::header::{AUTHORIZATION, RETRY_AFTER};
 use serde::Deserialize;
 
 use super::{AccountSource, FetchFuture, ProviderError, UsageProvider};
@@ -130,10 +130,10 @@ async fn fetch(
     home: Option<PathBuf>,
 ) -> Result<UsageSnapshot, ProviderError> {
     let sign_in = read_sign_in(home).ok_or(ProviderError::NoCredentials)?;
+    // Asked under Limvo's own name, the client's default User-Agent.
     let mut request = http
         .get(USAGE_URL)
-        .header(AUTHORIZATION, format!("Bearer {}", sign_in.token))
-        .header(USER_AGENT, "codex-cli");
+        .header(AUTHORIZATION, format!("Bearer {}", sign_in.token));
     if let Some(account_id) = &sign_in.account_id {
         request = request.header("ChatGPT-Account-Id", account_id);
     }

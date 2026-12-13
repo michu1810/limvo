@@ -36,7 +36,9 @@ work, and nudges you with a Windows notification before you run out.
 - **Every service in one place.** Claude, Codex (ChatGPT plans), Cursor,
   Google Antigravity and GitHub Copilot each get a tab with their own logo,
   plan badge and colour. A service appears as soon as you are signed in to it on this
-  computer; there is nothing to configure.
+  computer; there is nothing to configure. Antigravity is the exception: it
+  waits until you turn it on, because Google's terms forbid its sign-in in
+  other apps.
 
   <img src="docs/images/services-dark.png" width="760" alt="Three flyouts side by side: Codex at 23% of its weekly limit with a five-hour session, Cursor at 34% of its monthly included usage running hot with a forecast, and Antigravity at 41% of the Gemini 3 Flash weekly quota with the other agent models" />
 
@@ -66,6 +68,8 @@ work, and nudges you with a Windows notification before you run out.
   a map of when you work over the last two weeks and every project with the
   models it ran on. Only token counts, models, times and folder names are
   read; the conversations are skipped and nothing leaves the computer.
+
+  <img src="docs/images/flyout-projects-dark.png" width="380" alt="The flyout with the projects of the week, shop-api 46%, limvo 27%, blog 14%, the work at API prices of about 214 dollars, and the past weeks with the note that the limit was reached in 4 of the last 6 weeks" />
 - **Today's share.** For a weekly or monthly limit, how much you used since
   midnight against an even share of what was left when the day started. The
   share is fixed for the day, so it does not shrink as you work.
@@ -116,7 +120,7 @@ work, and nudges you with a Windows notification before you run out.
   reading off on other monitors, pin a compact card to the desktop, change the
   language or the update frequency.
 
-  <img src="docs/images/settings-dark.png" width="300" alt="Settings: show in taskbar, on every monitor, and the list of limits to pin from Claude, Codex, Cursor and Antigravity" />
+  <img src="docs/images/settings-dark.png" width="300" alt="Settings: taskbar, the limits to pin, extra accounts, the status line, notifications with session reset, period summary, quiet hours and a switch per service, the API cost estimate, sharing with other apps and the history export" />
   <img src="docs/images/card-dark.png" width="300" alt="The desktop card in the dark theme" />
 
 - **Keyboard shortcut.** Win+Shift+H opens the flyout from anywhere, or
@@ -141,7 +145,7 @@ work, and nudges you with a Windows notification before you run out.
 | **Claude**         | Free, Pro, Max 5×, Max 20×, Team, Enterprise | Weekly limit, split by product, model caps, five-hour session, extra usage | Claude desktop app, or Claude Code (`claude`) |
 | **Codex**          | ChatGPT Plus, Pro, Business and others       | Weekly limit, five-hour session                                            | Codex CLI or app signed in with ChatGPT       |
 | **Cursor**         | Free, Pro, Pro+, Ultra, Business             | Monthly included usage, Auto, API                                          | Cursor editor                                 |
-| **Antigravity**    | Free, Google AI plans                        | Weekly quota of each agent model                                           | Google Antigravity app                        |
+| **Antigravity**    | Free, Google AI plans                        | Weekly quota of each agent model                                           | Google Antigravity app, once you turn it on   |
 | **GitHub Copilot** | Free, Pro, Pro+, Business, Enterprise        | Premium requests, or chat and completions on Free                          | GitHub CLI (`gh auth login`)                  |
 
 Each service is a small module behind one interface. Adding another one is
@@ -240,6 +244,7 @@ afterwards.
 | Update frequency        | Adaptive | Adaptive follows activity in the services' own tools. 2, 5 or 15 minutes are fixed schedules.                                                       |
 | Check for updates       | On       | Installer version only: twice a day, against GitHub Releases; installs when you choose _Update_.                                                    |
 | Extra accounts          | None     | Up to four more Claude Code or Codex accounts, each signed in from its own folder.                                                                  |
+| Google Antigravity      | Off      | Reads Antigravity once you turn it on. Google's terms forbid its sign-in in other apps; breaking them may suspend Antigravity access.               |
 
 ### Several accounts
 
@@ -273,8 +278,15 @@ draw its usage screen, and shows the answer.
 | Antigravity | The Windows Credential Manager entry the app creates, `gemini:antigravity`                                                                                                          | `cloudcode-pa.googleapis.com` model quotas |
 | Copilot     | The GitHub CLI's sign-in: its Windows Credential Manager entry (`gh:github.com:`), or `oauth_token` in `%APPDATA%\GitHub CLI\hosts.yml`                                             | `api.github.com/copilot_internal/user`     |
 
+**Under its own name.** Every request says it comes from Limvo
+(`User-Agent: Limvo/<version>`), except Antigravity's quota service, which is
+asked as `antigravity`, the name its own app sends. Antigravity is off until
+you turn it on in the settings: Google's terms forbid using its sign-in in
+other apps (see [Terms of the services](#terms-of-the-services)).
+
 **Read only, always.** Limvo never refreshes, writes, moves or copies a
-credential. A token is held in memory for one request and dropped. An expired
+credential. A token is read when a reading is due, used for that service's
+own requests and dropped. An expired
 sign-in is reported as _sign in again_ instead of being renewed behind your
 back, so Limvo can never sign you out of a service. Opening the service's own
 app renews it.
@@ -282,7 +294,7 @@ app renews it.
 **Adaptive updates.** None of these endpoints can push changes, so Limvo
 watches the folders the services' tools write to while you use them
 (`~/.claude/projects`, `~/.codex/sessions`, Cursor's workspace storage and
-`~/.gemini/antigravity/conversations`). The watch only notices that files
+`~/.gemini/antigravity/conversations`, once Antigravity is on). The watch only notices that files
 changed; it never opens them. A change means you are working, so the next
 reading comes within a minute. Requests go out one at a time, manual refreshes closer
 than ten seconds apart reuse the last answer, and rate limits from the server
@@ -307,9 +319,9 @@ request. The Store version is started through the `limvo.exe` alias it
 registers.
 
 **For other programs.** With _Share with other apps_ on, every reading is
-saved as `status.json` beside the settings: for each account its state,
-plan id and every limit with its percentage, reset time and period length,
-and no folders, tokens or error details. `limvo.exe --status` prints the same
+saved as `status.json` beside the settings: for each account its name,
+state, plan id and every limit with its percentage, reset time and period
+length, and no folders, tokens or error details. `limvo.exe --status` prints the same
 JSON with `"running"` added, and exits with 0 while Limvo runs with fresh
 readings and 1 otherwise. Limvo is a Windows app without a console, so read
 its output through a pipe:
@@ -334,7 +346,7 @@ programs' reach: use the command there.
 | Claude Code CLI only                    | Works if you have signed in with `claude` at least once. Run `claude` and `/login` if the flyout says your sign-in expired.   |
 | Codex CLI or app signed in with ChatGPT | A Codex tab appears. API-key sign-ins have no plan limits and are not shown.                                                  |
 | Cursor signed in                        | A Cursor tab appears with the billing cycle's included usage.                                                                 |
-| Antigravity signed in                   | An Antigravity tab appears. Its sign-in lasts an hour; open Antigravity now and then and Limvo picks up the renewed one.      |
+| Antigravity signed in                   | Turn on _Settings > Google Antigravity_ (at your own risk, see its terms); then a tab appears. Its sign-in lasts an hour.     |
 | GitHub CLI signed in, with Copilot      | A Copilot tab appears with this month's quotas. Copilot in an editor alone is not enough: run `gh auth login` once.           |
 | Only some services                      | Only those get a tab. With a single service, the tabs disappear and the flyout looks like a dedicated widget.                 |
 | Signed out everywhere                   | The flyout asks you to sign in. Limvo checks again every two minutes, no restart needed.                                      |
@@ -349,22 +361,32 @@ programs' reach: use the command there.
 ## Privacy and security
 
 - No telemetry, analytics or crash reporting. The only network requests are
-  the usage requests to the services you are signed in to, each with its own
-  token, over HTTPS, and the update check described below.
+  the ones each service's own app makes for its usage screen (the usage, and
+  for some the plan or the list of models), sent with that service's token to
+  that service's host only, over HTTPS, and the update check described below.
+  A service that answers with a redirect is refused rather than followed, so
+  no request to a service reaches another host.
 - Updates: the Store version has no update check of its own; the Store
   delivers its updates. The installer version reads, twice a day,
-  `latest.json` of the newest release on GitHub (`github.com`, which serves the file from
-  `objects.githubusercontent.com`). The request carries no token and no data
+  `latest.json` of the newest release on GitHub (`github.com`, which serves the
+  file from its own download servers). The request carries no token and no data
   about you. An update downloads only when you choose _Update_, and installs
-  only if its signature matches the public key built into Limvo. Turn it off
-  in _Settings > Check for updates_.
-- Tokens stay in memory for the duration of one request and are never logged,
-  stored or shown. Logs record only which source was used and HTTP status
-  codes.
+  only if the installer's signature matches the public key built into Limvo.
+  The private half of that key lives only in this repository's protected
+  release environment, so only an installer the release workflow signed can
+  install.
+  Turn it off in _Settings > Check for updates_.
+- Tokens stay in memory while a reading is taken and are never logged,
+  stored or shown. Logs record which source was used, HTTP status codes and
+  errors. Folders in your user profile appear in them as `%USERPROFILE%`, and
+  accounts by their id, so the user name and the names you gave accounts stay
+  out of a log you share.
 - Session files: for the split by project, Limvo reads the Claude Code and
   Codex session files on this computer and keeps only token counts, model
   names, times and project folder names, in memory. The conversations are
-  never kept, and nothing of it leaves the computer.
+  never kept. The name of the period's top project is also kept in the
+  flyout's local storage, for the period summary. Nothing of it leaves the
+  computer, and a network path found in a session file is never opened.
 - Claude Code's `settings.json` is the one file of another app Limvo writes,
   and only when you turn on _Claude Code status line_: it adds `statusLine`
   and keeps every other setting as it was, in its order. A status line of
@@ -372,8 +394,8 @@ programs' reach: use the command there.
   alone. Turning the switch off removes only Limvo's own entry, and the
   saved line with it.
 - `status.json` is written only while _Share with other apps_ is on, with
-  the numbers the flyout shows and nothing about sign-ins, folders or
-  errors. It is marked as stopped when Limvo quits and removed when the
+  the numbers the flyout shows and each account's name, and nothing about
+  sign-ins, folders or errors. It is marked as stopped when Limvo quits and removed when the
   switch goes off. _Export history_ writes only where you choose in the
   save dialog; the interface never names a path.
 - Copilot is read with the GitHub CLI's token, sent only to `api.github.com`.
@@ -385,7 +407,16 @@ programs' reach: use the command there.
 - Logs: `%LOCALAPPDATA%\io.github.michu1810.limvo\logs`. Settings:
   `%APPDATA%\io.github.michu1810.limvo\settings.json`, and beside them
   `statusline.json`, the line for Claude Code's status line while it is on,
-  and `status.json`, the readings for other programs while that is on.
+  with the folder of each Claude account so a session shows its own
+  account's line, and `status.json`, the readings for other programs while
+  that is on.
+- What Limvo reads (another app's sign-in, decrypted with DPAPI where that
+  app encrypts it, and Windows Credential Manager entries) is what password
+  stealers read too, so a security product may look at it twice. The
+  difference is in the code: every file and entry is listed in
+  [How it works](#how-it-works), each token goes only to its own service, and
+  nothing is written back or sent anywhere else. The installer from GitHub is
+  not code-signed yet; the Store version is signed by Microsoft.
 
 Found a security problem? Please follow [SECURITY.md](SECURITY.md) instead of
 opening a public issue.
@@ -421,7 +452,7 @@ Details for maintainers are in [docs/CODE-SIGNING.md](docs/CODE-SIGNING.md).
 | No projects in the flyout            | Projects come from Claude Code or Codex sessions on this computer; chats in a browser leave none. |
 | Status line: _Limvo is not running_  | Start Limvo; the line comes back with the next reading.                                           |
 | _Claude Code status line_ greyed out | You have a status line of your own in Claude Code; Limvo leaves it alone.                         |
-| Something else                       | Attach the newest file from the logs folder to an issue. It contains no tokens.                   |
+| Something else                       | Attach the newest file from the logs folder to an issue. It has no tokens; look it over first.    |
 
 ## Build from source
 
@@ -506,6 +537,25 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, and
 
 - macOS menu bar version
 - Code-signed GitHub installers through SignPath Foundation
+
+## Terms of the services
+
+Limvo reads your own plan usage with the sign-in each service's app keeps on
+your computer, from endpoints those apps use themselves, and sends no
+prompts. Some services restrict third-party use of their sign-in:
+
+- Anthropic's [Claude Code legal and compliance page](https://code.claude.com/docs/en/legal-and-compliance)
+  says third-party developers may not collect, store or intermediate
+  Claude.ai credentials or session tokens.
+- Google's [Antigravity terms](https://antigravity.google/terms) forbid using
+  its OAuth tokens in third-party software, and violations may suspend your
+  Antigravity access. Limvo therefore does not read Antigravity until you turn
+  on _Settings > Google Antigravity_, at your own risk.
+
+Whether a read-only tool like Limvo falls under these rules is for each
+service to say; we know of no statement about usage readings either way. Keep it in
+mind before you sign in to a service whose terms you are unsure about, and
+use Limvo at your own risk.
 
 ## Disclaimer
 

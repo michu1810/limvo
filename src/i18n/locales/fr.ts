@@ -179,5 +179,8 @@ export const fr: LocaleDefinition = {
     exportHistoryTitle: "Enregistrer l’historique de Limvo",
     exportHistoryDone: "Enregistré",
     exportHistoryFailed: "Impossible d’enregistrer le fichier",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "Désactivé par défaut. Les conditions de Google Antigravity interdisent d’utiliser sa connexion dans d’autres applications et peuvent suspendre votre accès à Antigravity. À activer à vos risques.",
   },
 };

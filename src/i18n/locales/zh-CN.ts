@@ -171,5 +171,8 @@ export const zhCN: LocaleDefinition = {
     exportHistoryTitle: "保存 Limvo 历史记录",
     exportHistoryDone: "已保存",
     exportHistoryFailed: "无法保存文件",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "默认关闭。Google Antigravity 的条款禁止在其他应用中使用其登录，并可能暂停你对 Antigravity 的访问。开启即表示风险自负。",
   },
 };

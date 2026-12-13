@@ -172,5 +172,8 @@ export const he: LocaleDefinition = {
     exportHistoryTitle: "שמירת ההיסטוריה של Limvo",
     exportHistoryDone: "נשמר",
     exportHistoryFailed: "לא ניתן היה לשמור את הקובץ",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "כבוי כברירת מחדל. תנאי השימוש של Google Antigravity אוסרים להשתמש בהתחברות שלו באפליקציות אחרות, ועלולים להשעות את הגישה שלך ל-Antigravity. ההפעלה באחריותך.",
   },
 };

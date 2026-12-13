@@ -180,5 +180,8 @@ export const de: LocaleDefinition = {
     exportHistoryTitle: "Limvo-Verlauf speichern",
     exportHistoryDone: "Gespeichert",
     exportHistoryFailed: "Datei konnte nicht gespeichert werden",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "Standardmäßig aus. Die Nutzungsbedingungen von Google Antigravity verbieten die Anmeldung in anderen Apps und können deinen Antigravity-Zugang sperren. Aktivierung auf eigenes Risiko.",
   },
 };

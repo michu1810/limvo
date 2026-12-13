@@ -175,5 +175,8 @@ export const en: LocaleDefinition = {
     exportHistoryTitle: "Save the Limvo history",
     exportHistoryDone: "Saved",
     exportHistoryFailed: "Couldn't save the file",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "Off by default. Google's Antigravity terms forbid using its sign-in in other apps, and Google may suspend your Antigravity access for it. Turn on at your own risk.",
   },
 };

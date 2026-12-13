@@ -52,6 +52,8 @@ export interface Settings {
   showApiCost: boolean;
   /** The readings saved for other programs and `limvo.exe --status`. */
   shareStatus: boolean;
+  /** Read Google Antigravity, whose terms forbid its sign-in in other apps; off until the user allows it. */
+  allowAntigravity: boolean;
   refresh: RefreshMode;
   desktopCard: boolean;
   /** The system-wide shortcut that opens the flyout. */

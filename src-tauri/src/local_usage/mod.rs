@@ -568,12 +568,32 @@ fn remember(folders: &mut Vec<String>, folder: String) {
 /// which can be any subfolder of the project.
 fn project_root(cwd: &str) -> String {
     let path = Path::new(names::fold_worktree(cwd));
+    // A network path is never looked at: checking it for `.git` would make
+    // Windows reach the server, with the user's credentials, because of a
+    // line in a log file.
+    if is_network_path(cwd) {
+        return path.to_string_lossy().into_owned();
+    }
     path.ancestors()
         .take(12)
         .find(|candidate| candidate.join(".git").exists())
         .unwrap_or(path)
         .to_string_lossy()
         .into_owned()
+}
+
+/// Whether `path` names a share on another computer (`\\server\share`,
+/// `//server/share`, `\\?\UNC\...`) rather than a local drive.
+fn is_network_path(path: &str) -> bool {
+    let unified = path.replace('/', "\\");
+    // The long and the NT forms (`\\?\`, `\??\`) are local only with a
+    // drive letter; `\\?\UNC\...` and anything else after them is not.
+    for prefix in ["\\\\?\\", "\\??\\"] {
+        if let Some(rest) = unified.strip_prefix(prefix) {
+            return rest.as_bytes().get(1).is_none_or(|c| *c != b':');
+        }
+    }
+    unified.starts_with("\\\\")
 }
 
 /// Calls `on_line` with every complete line between `offset` and `len`, and

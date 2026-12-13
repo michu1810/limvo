@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use reqwest::header::{ACCEPT, AUTHORIZATION, USER_AGENT};
+use reqwest::header::{ACCEPT, AUTHORIZATION};
 use serde::Deserialize;
 
 use super::{
@@ -149,7 +149,6 @@ async fn fetch(http: &reqwest::Client) -> Result<UsageSnapshot, ProviderError> {
         .get(API)
         .header(AUTHORIZATION, format!("Bearer {}", sign_in.token))
         .header(ACCEPT, "application/json")
-        .header(USER_AGENT, "Limvo")
         .send()
         .await
         .map_err(|error| ProviderError::Unreachable(error.without_url().to_string()))?;

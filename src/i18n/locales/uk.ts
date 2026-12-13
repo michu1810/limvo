@@ -175,5 +175,8 @@ export const uk: LocaleDefinition = {
     exportHistoryTitle: "Зберегти історію Limvo",
     exportHistoryDone: "Збережено",
     exportHistoryFailed: "Не вдалося зберегти файл",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "Типово вимкнено. Умови Google Antigravity забороняють використовувати його вхід в інших застосунках і можуть призупинити ваш доступ до Antigravity. Вмикайте на власний ризик.",
   },
 };

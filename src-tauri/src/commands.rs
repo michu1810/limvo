@@ -86,6 +86,9 @@ pub fn apply_patch(app: &AppHandle, mut patch: SettingsPatch) -> Result<Settings
     if before.desktop_card != after.desktop_card {
         card::set_visible(app, after.desktop_card, after.card_position);
     }
+    if before.allow_antigravity != after.allow_antigravity {
+        crate::apply_providers(app, &after);
+    }
     if before.share_status != after.share_status {
         if after.share_status {
             crate::share_status(app, &state.poller.reports());
@@ -314,7 +317,7 @@ fn change_accounts(
         .store
         .save(&after)
         .map_err(|error| error.to_string())?;
-    crate::apply_accounts(app, &after.accounts);
+    crate::apply_providers(app, &after);
     app.emit(events::SETTINGS_UPDATED, &after)
         .map_err(|error| error.to_string())?;
     Ok(after)
@@ -410,7 +413,8 @@ pub async fn local_usage(app: AppHandle, provider_id: String) -> Option<LocalUsa
         .unwrap_or_else(PoisonError::into_inner)
         .accounts
         .clone();
-    let source = crate::providers::all(&accounts)
+    // Only Claude Code and Codex keep session files, so Antigravity is never needed here.
+    let source = crate::providers::all(&accounts, false)
         .into_iter()
         .find(|provider| provider.id() == provider_id)?
         .local_sessions()?;
@@ -597,7 +601,8 @@ pub fn publish_statusline(app: AppHandle, lines: Vec<StatusLine>, paused: String
         .unwrap_or_else(PoisonError::into_inner)
         .accounts
         .clone();
-    let providers = crate::providers::all(&accounts);
+    // Only Claude accounts have a status line, so Antigravity is never needed here.
+    let providers = crate::providers::all(&accounts, false);
     let folder_of = |id: &str| {
         providers
             .iter()

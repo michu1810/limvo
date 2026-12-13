@@ -41,13 +41,20 @@ pub fn watch(paths: Vec<PathBuf>, poller: &PollerHandle) -> ActivityWatch {
                         poller.note_activity();
                     }
                 })
-                .map_err(|error| log::warn!("activity watch unavailable: {error}"))
+                // The kind only: the error's own text names the folder in full.
+                .map_err(|error| log::warn!("activity watch unavailable: {:?}", error.kind))
                 .ok()?;
             watcher
                 .watch(&path, RecursiveMode::Recursive)
-                .map_err(|error| log::warn!("cannot watch {}: {error}", path.display()))
+                .map_err(|error| {
+                    log::warn!(
+                        "cannot watch {}: {:?}",
+                        crate::system::log_path(&path),
+                        error.kind
+                    );
+                })
                 .ok()?;
-            log::info!("following activity in {}", path.display());
+            log::info!("following activity in {}", crate::system::log_path(&path));
             Some(watcher)
         })
         .collect();

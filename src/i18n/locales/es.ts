@@ -176,5 +176,8 @@ export const es: LocaleDefinition = {
     exportHistoryTitle: "Guardar el historial de Limvo",
     exportHistoryDone: "Guardado",
     exportHistoryFailed: "No se pudo guardar el archivo",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "Desactivado por defecto. Los términos de Google Antigravity prohíben usar su inicio de sesión en otras apps y pueden suspender tu acceso a Antigravity. Actívalo bajo tu propio riesgo.",
   },
 };

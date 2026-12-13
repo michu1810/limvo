@@ -161,6 +161,12 @@ export function SettingsPanel({
         {(settings?.showStrip ?? true) && <TaskbarPins reports={reports} settings={settings} />}
         <AccountsPanel settings={settings} />
         <SwitchRow
+          label={t("antigravitySwitch")}
+          hint={t("antigravityHint")}
+          checked={settings?.allowAntigravity ?? false}
+          onChange={(allowAntigravity) => update({ allowAntigravity })}
+        />
+        <SwitchRow
           label={t("desktopCard")}
           checked={settings?.desktopCard ?? false}
           onChange={(desktopCard) => update({ desktopCard })}
