@@ -6,6 +6,14 @@ All notable changes to Limvo are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Google Antigravity is off until you turn it on in _Settings > Google
+  Antigravity_. Google's Antigravity terms forbid using its sign-in in other
+  apps and may suspend your Antigravity access, so Limvo no longer reads it
+  unless you accept that risk. If you used it in 0.7.0, turn it on again.
+- Codex is asked under Limvo's own name instead of as `codex-cli`.
+
 ### Fixed
 
 - The amount at API prices sits at the end of its row, like every other value.

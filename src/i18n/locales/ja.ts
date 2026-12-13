@@ -176,5 +176,8 @@ export const ja: LocaleDefinition = {
     exportHistoryTitle: "Limvo の履歴を保存",
     exportHistoryDone: "保存しました",
     exportHistoryFailed: "ファイルを保存できませんでした",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "初期設定ではオフです。Google Antigravity の利用規約では、そのサインインを他のアプリで使うことが禁止されており、Antigravity へのアクセスが停止される場合があります。自己責任でオンにしてください。",
   },
 };

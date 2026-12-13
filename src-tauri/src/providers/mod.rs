@@ -78,7 +78,10 @@ pub enum ProviderError {
 
 /// Every provider, in the order the interface lists them: each service's
 /// default account, then its extra accounts in the order they were added.
-pub fn all(accounts: &[Account]) -> Vec<Box<dyn UsageProvider>> {
+/// Antigravity is left out unless the user turned it on: Google's terms
+/// forbid using its sign-in in other apps, so Limvo does not even read it
+/// until the user accepts that risk in the settings.
+pub fn all(accounts: &[Account], allow_antigravity: bool) -> Vec<Box<dyn UsageProvider>> {
     let extra = |service: Service| accounts.iter().filter(move |a| a.service == service);
     let mut providers: Vec<Box<dyn UsageProvider>> = vec![Box::new(claude::ClaudeProvider::new())];
     providers.extend(
@@ -91,7 +94,9 @@ pub fn all(accounts: &[Account]) -> Vec<Box<dyn UsageProvider>> {
             .map(|a| Box::new(codex::CodexProvider::for_account(a)) as Box<dyn UsageProvider>),
     );
     providers.push(Box::new(cursor::CursorProvider::new()));
-    providers.push(Box::new(antigravity::AntigravityProvider::new()));
+    if allow_antigravity {
+        providers.push(Box::new(antigravity::AntigravityProvider::new()));
+    }
     providers.push(Box::new(copilot::CopilotProvider::new()));
     providers
 }
@@ -150,5 +155,23 @@ pub(crate) fn severity_of(percent: f64) -> Severity {
         Severity::Warning
     } else {
         Severity::Normal
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::all;
+
+    #[test]
+    fn antigravity_is_read_only_after_the_user_allows_it() {
+        let ids = |allow| {
+            all(&[], allow)
+                .iter()
+                .map(|p| p.id().to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert!(!ids(false).contains(&"antigravity".to_owned()));
+        assert!(ids(true).contains(&"antigravity".to_owned()));
+        assert_eq!(ids(false).len() + 1, ids(true).len());
     }
 }

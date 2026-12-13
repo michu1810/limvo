@@ -95,12 +95,13 @@ pub struct AppState {
     activity: Mutex<ActivityWatch>,
 }
 
-/// Puts a new list of extra accounts into effect while the app runs.
-pub fn apply_accounts(app: &tauri::AppHandle, accounts: &[accounts::Account]) {
+/// Puts a new list of services into effect while the app runs: after the
+/// extra accounts change, or Antigravity is turned on or off.
+pub fn apply_providers(app: &tauri::AppHandle, settings: &Settings) {
     let Some(state) = app.try_state::<AppState>() else {
         return;
     };
-    let providers = providers::all(accounts);
+    let providers = providers::all(&settings.accounts, settings.allow_antigravity);
     let paths = providers
         .iter()
         .flat_map(|provider| provider.activity_paths())
@@ -210,7 +211,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = store.load();
     let tray = tray::build(app)?;
 
-    let providers = providers::all(&settings.accounts);
+    let providers = providers::all(&settings.accounts, settings.allow_antigravity);
     let activity_paths = providers
         .iter()
         .flat_map(|provider| provider.activity_paths())

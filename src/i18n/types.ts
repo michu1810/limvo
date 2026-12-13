@@ -273,6 +273,10 @@ export interface Messages {
   exportHistoryTitle: string;
   exportHistoryDone: string;
   exportHistoryFailed: string;
+  /** Switch that lets Limvo read Google Antigravity; the product name is not translated. */
+  antigravitySwitch: string;
+  /** Under it: Google's terms forbid its sign-in in other apps, so it is off and on at the user's own risk. */
+  antigravityHint: string;
 }
 
 export interface LocaleDefinition {

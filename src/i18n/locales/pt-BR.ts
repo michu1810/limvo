@@ -176,5 +176,8 @@ export const ptBR: LocaleDefinition = {
     exportHistoryTitle: "Salvar o histórico do Limvo",
     exportHistoryDone: "Salvo",
     exportHistoryFailed: "Não foi possível salvar o arquivo",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "Desativado por padrão. Os termos do Google Antigravity proíbem usar o login dele em outros apps e podem suspender seu acesso ao Antigravity. Ative por sua conta e risco.",
   },
 };

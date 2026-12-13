@@ -176,5 +176,8 @@ export const it: LocaleDefinition = {
     exportHistoryTitle: "Salva la cronologia di Limvo",
     exportHistoryDone: "Salvato",
     exportHistoryFailed: "Impossibile salvare il file",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "Disattivato per impostazione predefinita. I termini di Google Antigravity vietano di usare il suo accesso in altre app e possono sospendere il tuo accesso ad Antigravity. Attivalo a tuo rischio.",
   },
 };

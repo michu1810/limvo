@@ -98,6 +98,9 @@ pub struct Settings {
     pub show_api_cost: bool,
     /// The readings saved as `status.json` for other programs and `limvo.exe --status`.
     pub share_status: bool,
+    /// Read Google Antigravity, whose terms forbid using its sign-in in other
+    /// apps. Off until the user turns it on at their own risk.
+    pub allow_antigravity: bool,
     pub refresh: RefreshMode,
     /// The card pinned to the desktop.
     pub desktop_card: bool,
@@ -132,6 +135,7 @@ impl Default for Settings {
             muted_services: Vec::new(),
             show_api_cost: false,
             share_status: false,
+            allow_antigravity: false,
             refresh: RefreshMode::Adaptive,
             desktop_card: false,
             card_position: None,
@@ -165,6 +169,7 @@ pub struct SettingsPatch {
     pub muted_services: Option<Vec<String>>,
     pub show_api_cost: Option<bool>,
     pub share_status: Option<bool>,
+    pub allow_antigravity: Option<bool>,
     pub refresh: Option<RefreshMode>,
     pub desktop_card: Option<bool>,
     #[serde(default, deserialize_with = "present")]
@@ -226,6 +231,9 @@ impl Settings {
         }
         if let Some(share) = patch.share_status {
             self.share_status = share;
+        }
+        if let Some(allow) = patch.allow_antigravity {
+            self.allow_antigravity = allow;
         }
         if let Some(refresh) = patch.refresh {
             self.refresh = refresh;
@@ -448,6 +456,10 @@ mod tests {
         let settings: Settings = serde_json::from_str("{}").unwrap();
         assert!(settings.notify_session && settings.notify_summary);
         assert!(!settings.show_api_cost && !settings.share_status);
+        assert!(
+            !settings.allow_antigravity,
+            "Antigravity waits for the user's consent"
+        );
         assert!(settings.quiet_hours.is_none() && settings.muted_services.is_empty());
     }
 

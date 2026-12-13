@@ -176,5 +176,8 @@ export const pl: LocaleDefinition = {
     exportHistoryTitle: "Zapisz historię Limvo",
     exportHistoryDone: "Zapisano",
     exportHistoryFailed: "Nie udało się zapisać pliku",
+    antigravitySwitch: "Google Antigravity",
+    antigravityHint:
+      "Domyślnie wyłączone. Regulamin Google Antigravity zabrania używania jego logowania w innych aplikacjach i może skutkować zawieszeniem dostępu do Antigravity. Włączasz na własne ryzyko.",
   },
 };

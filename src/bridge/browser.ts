@@ -39,6 +39,8 @@ export function createBrowserBridge(): Bridge {
     mutedServices: [],
     showApiCost: params.has("cost"),
     shareStatus: false,
+    // The scenarios show Antigravity, as a user who turned it on sees it.
+    allowAntigravity: true,
     refresh: "adaptive",
     desktopCard: false,
     shortcut: true,

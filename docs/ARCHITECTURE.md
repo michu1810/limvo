@@ -49,7 +49,11 @@ match exactly. Renaming a field on one side fails a test.
 
 Each service implements the `UsageProvider` trait in
 `src-tauri/src/providers` (see [CONTRIBUTING](../CONTRIBUTING.md#add-a-service))
-and is listed in `providers::all()`. The host always reports every provider;
+and is listed in `providers::all()`. Antigravity is listed only while
+`allowAntigravity` is on (off by default, since Google's terms forbid its
+sign-in in other apps), so until the user turns it on Limvo neither reads its
+credential nor watches its folder; turning it on or off hands the poller a
+new list, like a change of accounts. The host always reports every provider;
 the interface hides the ones without a sign-in (`core/pins.ts`,
 `visibleReports`), so signing in to a service makes its tab appear without a
 restart.
