@@ -27,6 +27,35 @@ pub struct HostInfo {
     pub store: bool,
 }
 
+/// A path as the log shows it. Users paste the log into public issues, so the
+/// profile folder, which carries the Windows user name, becomes `%USERPROFILE%`.
+pub fn log_path(path: &std::path::Path) -> String {
+    redact_profile(
+        &path.display().to_string(),
+        std::env::var("USERPROFILE").ok().as_deref(),
+    )
+}
+
+fn redact_profile(text: &str, profile: Option<&str>) -> String {
+    let Some(profile) = profile
+        .map(|p| p.trim_end_matches(['\\', '/']))
+        .filter(|p| p.len() > 3)
+    else {
+        return text.to_owned();
+    };
+    match text.get(..profile.len()) {
+        Some(head) if head.eq_ignore_ascii_case(profile) => {
+            let rest = &text[profile.len()..];
+            if rest.is_empty() || rest.starts_with(['\\', '/']) {
+                format!("%USERPROFILE%{rest}")
+            } else {
+                text.to_owned()
+            }
+        }
+        _ => text.to_owned(),
+    }
+}
+
 pub fn host_info() -> HostInfo {
     HostInfo {
         material: if supports_mica() {
@@ -148,5 +177,26 @@ mod windows_impl {
                 .map(String::from_utf16_lossy)
                 .collect()
         }
+    }
+}
+
+#[cfg(test)]
+mod log_path_tests {
+    use super::redact_profile;
+
+    #[test]
+    fn hides_the_profile_folder_and_nothing_else() {
+        let profile = Some(r"C:\Users\Me");
+        assert_eq!(
+            redact_profile(r"c:\users\me\.claude\projects", profile),
+            r"%USERPROFILE%\.claude\projects"
+        );
+        assert_eq!(
+            redact_profile(r"C:\Users\Meghan\x", profile),
+            r"C:\Users\Meghan\x"
+        );
+        assert_eq!(redact_profile(r"D:\work", profile), r"D:\work");
+        assert_eq!(redact_profile(r"C:\Users\Me\", profile), r"%USERPROFILE%\");
+        assert_eq!(redact_profile(r"C:\Users\Me\x", None), r"C:\Users\Me\x");
     }
 }

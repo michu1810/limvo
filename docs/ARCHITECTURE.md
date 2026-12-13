@@ -103,7 +103,9 @@ answers from an index per folder:
   every other character than a letter or digit turned into `-`. The project
   is the ancestor of a recorded `cwd` whose name that is, and its worktrees
   (`.claude/worktrees/<name>`) count as the repository. Codex projects are
-  the nearest folder with a `.git` above the working directory.
+  the nearest folder with a `.git` above the working directory. A network
+  path (`\\server\share`) is taken as it is and never looked at, so a line in
+  a session file cannot make Windows contact another computer.
 - Passes closer than 15 seconds reuse the last one. The default Claude Code
   folder is read once at start-up in the background, so the first answer is
   ready when the flyout opens. Checked against an independent script on real

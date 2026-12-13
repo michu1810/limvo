@@ -66,6 +66,8 @@ work, and nudges you with a Windows notification before you run out.
   a map of when you work over the last two weeks and every project with the
   models it ran on. Only token counts, models, times and folder names are
   read; the conversations are skipped and nothing leaves the computer.
+
+  <img src="docs/images/flyout-projects-dark.png" width="380" alt="The flyout with the projects of the week, shop-api 46%, limvo 27%, blog 14%, the work at API prices of about 214 dollars, and the past weeks with the note that the limit was reached in 4 of the last 6 weeks" />
 - **Today's share.** For a weekly or monthly limit, how much you used since
   midnight against an even share of what was left when the day started. The
   share is fixed for the day, so it does not shrink as you work.
@@ -116,7 +118,7 @@ work, and nudges you with a Windows notification before you run out.
   reading off on other monitors, pin a compact card to the desktop, change the
   language or the update frequency.
 
-  <img src="docs/images/settings-dark.png" width="300" alt="Settings: show in taskbar, on every monitor, and the list of limits to pin from Claude, Codex, Cursor and Antigravity" />
+  <img src="docs/images/settings-dark.png" width="300" alt="Settings: taskbar, the limits to pin, extra accounts, the status line, notifications with session reset, period summary, quiet hours and a switch per service, the API cost estimate, sharing with other apps and the history export" />
   <img src="docs/images/card-dark.png" width="300" alt="The desktop card in the dark theme" />
 
 - **Keyboard shortcut.** Win+Shift+H opens the flyout from anywhere, or
@@ -274,7 +276,8 @@ draw its usage screen, and shows the answer.
 | Copilot     | The GitHub CLI's sign-in: its Windows Credential Manager entry (`gh:github.com:`), or `oauth_token` in `%APPDATA%\GitHub CLI\hosts.yml`                                             | `api.github.com/copilot_internal/user`     |
 
 **Read only, always.** Limvo never refreshes, writes, moves or copies a
-credential. A token is held in memory for one request and dropped. An expired
+credential. A token is read when a reading is due, used for that service's
+own requests and dropped. An expired
 sign-in is reported as _sign in again_ instead of being renewed behind your
 back, so Limvo can never sign you out of a service. Opening the service's own
 app renews it.
@@ -307,9 +310,9 @@ request. The Store version is started through the `limvo.exe` alias it
 registers.
 
 **For other programs.** With _Share with other apps_ on, every reading is
-saved as `status.json` beside the settings: for each account its state,
-plan id and every limit with its percentage, reset time and period length,
-and no folders, tokens or error details. `limvo.exe --status` prints the same
+saved as `status.json` beside the settings: for each account its name,
+state, plan id and every limit with its percentage, reset time and period
+length, and no folders, tokens or error details. `limvo.exe --status` prints the same
 JSON with `"running"` added, and exits with 0 while Limvo runs with fresh
 readings and 1 otherwise. Limvo is a Windows app without a console, so read
 its output through a pipe:
@@ -349,22 +352,32 @@ programs' reach: use the command there.
 ## Privacy and security
 
 - No telemetry, analytics or crash reporting. The only network requests are
-  the usage requests to the services you are signed in to, each with its own
-  token, over HTTPS, and the update check described below.
+  the ones each service's own app makes for its usage screen (the usage, and
+  for some the plan or the list of models), sent with that service's token to
+  that service's host only, over HTTPS, and the update check described below.
+  A service that answers with a redirect is refused rather than followed, so
+  no request to a service reaches another host.
 - Updates: the Store version has no update check of its own; the Store
   delivers its updates. The installer version reads, twice a day,
-  `latest.json` of the newest release on GitHub (`github.com`, which serves the file from
-  `objects.githubusercontent.com`). The request carries no token and no data
+  `latest.json` of the newest release on GitHub (`github.com`, which serves the
+  file from its own download servers). The request carries no token and no data
   about you. An update downloads only when you choose _Update_, and installs
-  only if its signature matches the public key built into Limvo. Turn it off
-  in _Settings > Check for updates_.
-- Tokens stay in memory for the duration of one request and are never logged,
-  stored or shown. Logs record only which source was used and HTTP status
-  codes.
+  only if the installer's signature matches the public key built into Limvo.
+  The private half of that key lives only in this repository's protected
+  release environment, so only an installer the release workflow signed can
+  install.
+  Turn it off in _Settings > Check for updates_.
+- Tokens stay in memory while a reading is taken and are never logged,
+  stored or shown. Logs record which source was used, HTTP status codes and
+  errors. Folders in your user profile appear in them as `%USERPROFILE%`, and
+  accounts by their id, so the user name and the names you gave accounts stay
+  out of a log you share.
 - Session files: for the split by project, Limvo reads the Claude Code and
   Codex session files on this computer and keeps only token counts, model
   names, times and project folder names, in memory. The conversations are
-  never kept, and nothing of it leaves the computer.
+  never kept. The name of the period's top project is also kept in the
+  flyout's local storage, for the period summary. Nothing of it leaves the
+  computer, and a network path found in a session file is never opened.
 - Claude Code's `settings.json` is the one file of another app Limvo writes,
   and only when you turn on _Claude Code status line_: it adds `statusLine`
   and keeps every other setting as it was, in its order. A status line of
@@ -372,8 +385,8 @@ programs' reach: use the command there.
   alone. Turning the switch off removes only Limvo's own entry, and the
   saved line with it.
 - `status.json` is written only while _Share with other apps_ is on, with
-  the numbers the flyout shows and nothing about sign-ins, folders or
-  errors. It is marked as stopped when Limvo quits and removed when the
+  the numbers the flyout shows and each account's name, and nothing about
+  sign-ins, folders or errors. It is marked as stopped when Limvo quits and removed when the
   switch goes off. _Export history_ writes only where you choose in the
   save dialog; the interface never names a path.
 - Copilot is read with the GitHub CLI's token, sent only to `api.github.com`.
@@ -385,7 +398,16 @@ programs' reach: use the command there.
 - Logs: `%LOCALAPPDATA%\io.github.michu1810.limvo\logs`. Settings:
   `%APPDATA%\io.github.michu1810.limvo\settings.json`, and beside them
   `statusline.json`, the line for Claude Code's status line while it is on,
-  and `status.json`, the readings for other programs while that is on.
+  with the folder of each Claude account so a session shows its own
+  account's line, and `status.json`, the readings for other programs while
+  that is on.
+- What Limvo reads (another app's sign-in, decrypted with DPAPI where that
+  app encrypts it, and Windows Credential Manager entries) is what password
+  stealers read too, so a security product may look at it twice. The
+  difference is in the code: every file and entry is listed in
+  [How it works](#how-it-works), each token goes only to its own service, and
+  nothing is written back or sent anywhere else. The installer from GitHub is
+  not code-signed yet; the Store version is signed by Microsoft.
 
 Found a security problem? Please follow [SECURITY.md](SECURITY.md) instead of
 opening a public issue.
@@ -421,7 +443,7 @@ Details for maintainers are in [docs/CODE-SIGNING.md](docs/CODE-SIGNING.md).
 | No projects in the flyout            | Projects come from Claude Code or Codex sessions on this computer; chats in a browser leave none. |
 | Status line: _Limvo is not running_  | Start Limvo; the line comes back with the next reading.                                           |
 | _Claude Code status line_ greyed out | You have a status line of your own in Claude Code; Limvo leaves it alone.                         |
-| Something else                       | Attach the newest file from the logs folder to an issue. It contains no tokens.                   |
+| Something else                       | Attach the newest file from the logs folder to an issue. It has no tokens; look it over first.    |
 
 ## Build from source
 
@@ -506,6 +528,24 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, and
 
 - macOS menu bar version
 - Code-signed GitHub installers through SignPath Foundation
+
+## Terms of the services
+
+Limvo reads your own plan usage with the sign-in each service's app keeps on
+your computer, from endpoints those apps use themselves, and sends no
+prompts. Some services restrict third-party use of their sign-in:
+
+- Anthropic's [Claude Code legal and compliance page](https://code.claude.com/docs/en/legal-and-compliance)
+  says third-party developers may not collect, store or intermediate
+  Claude.ai credentials or session tokens.
+- Google's [Antigravity terms](https://antigravity.google/terms) forbid using
+  its OAuth tokens in third-party software, and violations may suspend your
+  Antigravity access.
+
+Whether a read-only tool like Limvo falls under these rules is for each
+service to say; we know of no statement about usage readings either way. Keep it in
+mind before you sign in to a service whose terms you are unsure about, and
+use Limvo at your own risk.
 
 ## Disclaimer
 

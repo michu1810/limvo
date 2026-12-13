@@ -73,7 +73,7 @@ export function Projects({
           />
         )}
         {cost !== null && cost > 0 && (
-          <li className="limit" title={t("apiCostHint", { tool })}>
+          <li className="limit limit--total" title={t("apiCostHint", { tool })}>
             <span className="limit__label">{t("apiCost")}</span>
             <span className="limit__value">{t("apiCostValue", { amount: format.usd(cost) })}</span>
           </li>

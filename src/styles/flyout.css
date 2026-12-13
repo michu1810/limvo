@@ -754,6 +754,11 @@ html:has(.flyout:not(.card)) {
   grid-template-columns: minmax(0, 1fr) 34% minmax(44px, auto);
 }
 
+/* A label and an amount, without a meter between them. */
+.limit--total {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .limit__label {
   overflow: hidden;
   text-overflow: ellipsis;

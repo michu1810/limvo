@@ -304,7 +304,7 @@ impl SettingsStore {
                 |error| {
                     log::warn!(
                         "ignoring unreadable settings at {}: {error}",
-                        self.path.display()
+                        crate::system::log_path(&self.path)
                     );
                     Settings::default()
                 },

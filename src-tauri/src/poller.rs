@@ -344,7 +344,8 @@ fn merge(
                 ProviderError::Unexpected(_) => ReportState::Error,
             };
             if !matches!(error, ProviderError::NoCredentials) {
-                log::warn!("{} refresh failed: {error}", previous.provider_name);
+                // The id, not the name: an extra account's name is the user's own label.
+                log::warn!("{} refresh failed: {error}", previous.provider_id);
             }
             ProviderReport {
                 provider_id: previous.provider_id.clone(),
@@ -393,6 +394,11 @@ fn http_client() -> reqwest::Result<reqwest::Client> {
         .user_agent(concat!("Limvo/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(20))
+        // Every service answers where it was asked. A redirect is refused
+        // rather than followed, so no header (an account id included) is
+        // ever sent to another host, and nothing goes over plain HTTP.
+        .redirect(reqwest::redirect::Policy::none())
+        .https_only(true)
         .build()
 }
 

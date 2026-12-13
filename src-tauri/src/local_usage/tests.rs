@@ -480,3 +480,25 @@ fn real_sessions() {
     }
     println!("{} hours", usage.hours.len());
 }
+
+#[test]
+fn network_paths_are_never_looked_at() {
+    for path in [
+        r"\\server\share\repo",
+        "//server/share/repo",
+        r"\\?\UNC\server\share\repo",
+        r"\??\UNC\server\share\repo",
+        "//?/UNC/server/share/repo",
+    ] {
+        assert!(is_network_path(path), "{path}");
+        assert_eq!(project_root(path), path.to_owned());
+    }
+    for path in [
+        r"C:\work\shop",
+        r"\\?\C:\work\shop",
+        r"\??\C:\work\shop",
+        "/home/me/shop",
+    ] {
+        assert!(!is_network_path(path), "{path}");
+    }
+}

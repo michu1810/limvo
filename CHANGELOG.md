@@ -6,6 +6,20 @@ All notable changes to Limvo are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The amount at API prices sits at the end of its row, like every other value.
+
+### Security
+
+- Logs show folders in your user profile as `%USERPROFILE%` and accounts by
+  their id, so a log attached to an issue carries neither your Windows user
+  name nor the names you gave accounts.
+- A service that answers with a redirect is refused instead of followed, and
+  requests go over HTTPS only, so no header reaches another host.
+- A network path (`\\server\share`) found in a session file is never opened,
+  so a crafted log line cannot make Windows contact another computer.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added
