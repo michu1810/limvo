@@ -6,6 +6,8 @@ All notable changes to Limvo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
 ### Added
 
 - Session reset: a notification when a five-hour session that got to 80%
