@@ -43,6 +43,12 @@ All notable changes to Limvo are listed here. The format follows
   With Claude's logo in the package it used to show that logo instead, which
   looked like Claude's own app and stopped following the readings.
 
+### Security
+
+- Updated `serde_json` to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650,
+  RUSTSEC-2026-0659), and `serde` to 1.0.230 and `pin-project-lite` to
+  0.2.19, whose earlier versions were yanked.
+
 ## [0.6.1] - 2026-11-29
 
 ### Fixed
