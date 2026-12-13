@@ -124,6 +124,7 @@ export function Flyout({
           <SettingsPanel
             settings={settings}
             reports={reports}
+            histories={histories}
             onBack={back}
             onLanguage={openLanguage}
             onStatusline={() => setStatuslineTurns((turns) => turns + 1)}
@@ -190,6 +191,7 @@ export function Flyout({
                 usage={localUsage}
                 window={snapshot.headline}
                 replay={shown}
+                showCost={settings?.showApiCost ?? false}
                 onDetails={() => go("activity")}
               />
             )}

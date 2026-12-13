@@ -95,7 +95,10 @@ answers from an index per folder:
   response id; older sessions only `token_count`, counted when the running
   total grows.
 - Each response weighs its model's list price per token type (`price.rs`),
-  fast mode twice. Only the shares reach the interface.
+  fast mode twice. The interface gets shares, and for Claude Code the
+  period's total as `apiCostUsd`, which it shows only with _API cost
+  estimate_ on; a project's part is its share of that total. Codex weights
+  are proportions whose level means nothing, so Codex sends no total.
 - Claude Code names a transcript folder after the working directory with
   every other character than a letter or digit turned into `-`. The project
   is the ancestor of a recorded `cwd` whose name that is, and its worktrees
@@ -128,6 +131,24 @@ locally registered package (`scripts/pack-msix.ps1`, then
 `Add-AppxPackage -Register`): through the alias the command prints to piped
 output in Git Bash and PowerShell, and it reads the line from the package's
 own AppData as well as the real one.
+
+## Readings for other programs
+
+`status.rs` saves every report as `status.json` next to the settings,
+while _Share with other apps_ is on: the poller calls it with each
+`report-updated`. Only states, plan ids and the windows go in (no
+`detail`, folders or usage page). `limvo.exe --status`, handled in
+`main.rs` before Tauri starts like `--statusline`, prints the file with
+`running` added (not marked stopped and written within 45 minutes) and exits
+with 1 when that is false. Turning the switch off removes the file, and
+every exit marks it stopped. The Store package's `AppData` is redirected
+into the package, so other programs use the command, which runs inside it.
+
+_Export history_ goes the other way: the history lives in the flyout's
+storage, so the interface words the CSV (`core/historyCsv.ts`, ISO times,
+commas between cells and dot decimals for scripts, formula-like cells
+defused; Excel in a language with decimal commas needs its CSV import) and hands it to `export_history`,
+which picks the path in the system save dialog and refuses more than 8 MB.
 
 ## Refreshing
 
@@ -219,3 +240,25 @@ only until a level such as 80% has been announced, which then carries the
 news. Its body is the same budget the flyout shows. With the same switch,
 once a day, a main limit whose share for today is used up while the pace is
 tight or running hot says so; the day it last did is kept in `localStorage`.
+
+With _Period summary_ on, the reset of a main limit is announced for every
+period that saw any use (one noticed more than 12 hours late only if it was
+busy), and its body adds the peak, the average peak of the periods before
+(`core/summary.ts`) and the top project. The core only answers about the
+running period, so the flyout keeps the top project of its last answer per
+account (`limvo.topProjects.v1`) and names it only if it was counted over
+the period that ended.
+
+A five-hour session is told over by the clock (`core/sessions.ts`), since
+Claude stops reporting a session once it lapses: once its reset time has
+passed, a session that reached 80% is announced, unless that was more than
+30 minutes ago. A reset the service moves by less than an hour, even after
+it passed, is the same session, announced once at its new time. On a plan
+whose main limit is the session, this is the only reset notification it
+gets; the main limit's own is skipped for a session. The flyout reads again 30 seconds after such a reset, so the
+notification comes on time.
+
+Every notification passes `mayNotify` in `core/alerts.ts`: the main switch,
+the services the user muted (by `serviceId`, so extra accounts follow their
+service) and the quiet hours, in local time and past midnight when the end
+comes first. What is held back is not kept for later.

@@ -6,7 +6,6 @@
 
 mod accounts;
 mod activity;
-mod brand;
 mod card;
 mod commands;
 mod events;
@@ -19,6 +18,7 @@ mod poller;
 mod providers;
 mod settings;
 mod snapshot;
+mod status;
 mod statusline;
 mod system;
 #[cfg(windows)]
@@ -41,6 +41,7 @@ use crate::tray::TrayMenu;
 /// The app's identifier in `tauri.conf.json`, which names its settings folder.
 pub const IDENTIFIER: &str = "io.github.michu1810.limvo";
 
+pub use status::FLAG as STATUS_FLAG;
 pub use statusline::FLAG as STATUSLINE_FLAG;
 
 /// The settings folder, found without Tauri: `%APPDATA%\<identifier>`, as
@@ -52,6 +53,33 @@ fn config_dir_without_app() -> Option<std::path::PathBuf> {
 /// `limvo.exe --statusline`: prints the line saved for Claude Code's status line.
 pub fn statusline_main() -> i32 {
     config_dir_without_app().map_or(0, |dir| statusline::run(&dir))
+}
+
+/// `limvo.exe --status`: prints the readings saved for other programs.
+pub fn status_main() -> i32 {
+    config_dir_without_app().map_or(1, |dir| status::run(&dir))
+}
+
+/// Saves the readings for other programs, while the user has asked for it.
+pub fn share_status(app: &tauri::AppHandle, reports: &[snapshot::ProviderReport]) {
+    let Some(state) = app.try_state::<AppState>() else {
+        return;
+    };
+    // Held while writing, so turning the switch off (which removes the file
+    // once it holds the lock) can never be followed by one last write.
+    let settings = state
+        .settings
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !settings.share_status {
+        return;
+    }
+    if let Ok(dir) = app.path().app_config_dir()
+        && let Err(error) = status::publish(&dir, reports)
+    {
+        log::warn!("the readings for other programs could not be saved: {error}");
+    }
+    drop(settings);
 }
 
 /// Shared state, owned by Tauri and handed to commands.
@@ -130,6 +158,7 @@ pub fn run() {
             commands::statusline_state,
             commands::set_statusline,
             commands::publish_statusline,
+            commands::export_history,
             commands::get_update,
             commands::install_update,
             commands::quit,
@@ -168,6 +197,7 @@ pub fn run() {
                         && let Ok(dir) = app.path().app_config_dir()
                     {
                         statusline::mark_stopped(&dir);
+                        status::mark_stopped(&dir);
                     }
                 });
             },
@@ -179,7 +209,6 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let store = SettingsStore::new(&app.path().app_config_dir()?);
     let settings = store.load();
     let tray = tray::build(app)?;
-    tray::use_brand(app.handle(), "claude");
 
     let providers = providers::all(&settings.accounts);
     let activity_paths = providers

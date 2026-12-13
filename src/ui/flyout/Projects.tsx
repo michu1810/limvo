@@ -28,11 +28,14 @@ export function Projects({
   usage,
   window,
   replay,
+  showCost,
   onDetails,
 }: {
   usage: LocalUsage | null;
   window: UsageWindow;
   replay: number;
+  /** Show what the work would have cost through the API, where its prices are known. */
+  showCost: boolean;
   /** Opens the hours and every project with its models. */
   onDetails: () => void;
 }) {
@@ -42,6 +45,7 @@ export function Projects({
   const tool = TOOL[usage.source];
   const title = t(TITLE[window.kind]);
   const { rows, rest } = projectRows(usage.projects);
+  const cost = showCost ? usage.apiCostUsd : null;
 
   return (
     <section className="group projects" aria-label={title}>
@@ -53,7 +57,12 @@ export function Projects({
       </div>
       <ul className="group__rows">
         {rows.map((project) => (
-          <ProjectRow key={project.name} project={project} replay={replay} />
+          <ProjectRow
+            key={project.name}
+            project={project}
+            replay={replay}
+            cost={cost === null ? null : (cost * project.share) / 100}
+          />
         ))}
         {rest && (
           <ShareRow
@@ -62,6 +71,12 @@ export function Projects({
             replay={replay}
             muted
           />
+        )}
+        {cost !== null && cost > 0 && (
+          <li className="limit" title={t("apiCostHint", { tool })}>
+            <span className="limit__label">{t("apiCost")}</span>
+            <span className="limit__value">{t("apiCostValue", { amount: format.usd(cost) })}</span>
+          </li>
         )}
         <li>
           <button type="button" className="limit limit--link" onClick={onDetails}>
@@ -74,17 +89,28 @@ export function Projects({
   );
 }
 
-function ProjectRow({ project, replay }: { project: ProjectShare; replay: number }) {
+function ProjectRow({
+  project,
+  replay,
+  cost,
+}: {
+  project: ProjectShare;
+  replay: number;
+  /** The project's part of the API cost, when it is shown. */
+  cost: number | null;
+}) {
   const { t, format } = useI18n();
   const models = project.models
     .map((model) => `${model.name} ${format.percent(Math.max(1, Math.round(model.share)))}`)
     .join(" · ");
+  const detail =
+    cost === null ? models : `${models} · ${t("apiCostValue", { amount: format.usd(cost) })}`;
   return (
     <ShareRow
       label={project.name || t("projectUnknown")}
       share={project.share}
       replay={replay}
-      detail={models}
+      detail={detail}
     />
   );
 }

@@ -80,6 +80,11 @@ pub struct LocalUsage {
     pub hours: Vec<HourShare>,
     /// RFC 3339 start of the span the hours cover.
     pub hours_since: String,
+    /// The period's work at API list prices, in US dollars. Only for Claude
+    /// Code, whose prices are the real ones; Codex is weighted by proportions
+    /// whose level means nothing. An estimate: it leaves out discounts and
+    /// tools the logs do not price.
+    pub api_cost_usd: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -430,6 +435,7 @@ impl Index {
             projects,
             hours,
             hours_since: rfc3339(hours_since),
+            api_cost_usd: (kind == SourceKind::ClaudeCode).then_some(total),
         }
     }
 

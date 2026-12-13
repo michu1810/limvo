@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { WindowHistory } from "../../core/history";
+import { type PlanFit, planFit } from "../../core/planFit";
 import type { UsageWindow } from "../../core/snapshot";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { MessageKey } from "../../i18n/resolve";
@@ -9,6 +10,12 @@ const TITLE: Partial<Record<UsageWindow["kind"], MessageKey>> = {
   weekly: "pastWeeks",
   scoped: "pastWeeks",
   monthly: "pastMonths",
+};
+
+/** The plan fit sentence, by its kind and whether the periods are months. */
+const FIT: Record<PlanFit["kind"], { weeks: MessageKey; months: MessageKey }> = {
+  short: { weeks: "planFitShortWeeks", months: "planFitShortMonths" },
+  roomy: { weeks: "planFitRoomyWeeks", months: "planFitRoomyMonths" },
 };
 
 /**
@@ -31,6 +38,14 @@ export function PastPeriods({
   if (!title || past.length === 0) return null;
 
   const average = past.reduce((sum, period) => sum + period.peak, 0) / past.length;
+  const fit = planFit(past);
+  const fitText = fit
+    ? t(FIT[fit.kind][window.kind === "monthly" ? "months" : "weeks"], {
+        count: format.number(fit.count),
+        total: format.number(fit.total),
+        percent: format.percent(fit.kind === "roomy" ? fit.under : 100),
+      })
+    : null;
   const bars = [
     ...past.map((period) => ({
       key: period.resetsAt,
@@ -78,6 +93,11 @@ export function PastPeriods({
           );
         })}
       </ol>
+      {fitText && (
+        <p className="past__fit" data-kind={fit?.kind}>
+          {fitText}
+        </p>
+      )}
     </section>
   );
 }

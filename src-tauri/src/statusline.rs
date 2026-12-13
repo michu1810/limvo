@@ -504,7 +504,7 @@ fn short_path(path: &Path) -> PathBuf {
 
 /// Writes to a temporary file beside `path` and moves it into place, so a
 /// reader never sees half a file.
-fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let temporary = path.with_extension("limvo-tmp");
     // A copy of settings that may hold secrets is never left behind.
     fs::write(&temporary, bytes)

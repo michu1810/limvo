@@ -91,7 +91,21 @@ work, and nudges you with a Windows notification before you run out.
   busy period resets, each naming its service. Before any of those, one
   early warning when the pace would empty the main limit before the reset,
   with the daily budget that would make it last, and once a day when today's
-  share is used up while the pace is tight.
+  share is used up while the pace is tight. When a week or month resets, the
+  notification sums it up: its peak, the average of the periods before and,
+  if you opened that account's tab during the period, the project most of
+  the work went into. When a busy five-hour session is
+  over, one more says you can get back to work. Quiet hours and a switch per
+  service keep them out of the way.
+- **Does the plan fit?** Under the past weeks, a plain count of how many
+  reached the limit, or stayed under half of it. No advice, just the count.
+- **What it would cost through the API.** Turn on _API cost estimate_ and
+  the projects end with what the period's Claude Code work would cost at the
+  API's list prices.
+- **For your own scripts.** _Share with other apps_ saves every limit as
+  `status.json`, and `limvo.exe --status` prints it as JSON. _Export history_
+  saves the readings kept on this computer as CSV, with commas and dot
+  decimals (in Excel set to Polish or German, use _Data > From Text/CSV_).
 - **A card on the Widgets board.** The Store version adds _AI plan limits_
   to the Windows 11 Widgets board (Win+W), small, medium or large, with the
   main limit of every service you are signed in to. See [docs/WIDGETS.md](docs/WIDGETS.md).
@@ -214,6 +228,13 @@ afterwards.
 | Notifications           | On       | Early warning, 80%, 95%, limit reached, and the reset after a busy period. Each once per period.                                                    |
 | Notify at               | 80 · 95% | 50 · 75 · 90%, 80 · 95%, or only when the limit is reached. Applies to each main limit.                                                             |
 | Pace warning            | On       | The early warning when the pace would use up the main limit before the reset, and once a day when today's share is used up while the pace is tight. |
+| Session reset           | On       | When a five-hour session that got to 80% or more is over.                                                                                           |
+| Period summary          | On       | The reset of every used week or month says its peak, the average before it and the top project.                                                     |
+| Quiet hours             | Off      | No notifications between two hours, 22:00 to 07:00 to start with. What falls in them is not shown later.                                            |
+| Notify about            | All      | One switch per service. Extra accounts follow their service.                                                                                        |
+| API cost estimate       | Off      | The period's Claude Code work at API list prices, under the projects. An estimate, not what your plan costs.                                        |
+| Share with other apps   | Off      | Saves the limits as `status.json` for other programs and `limvo.exe --status`. Turning it off removes the file.                                     |
+| Export history          |          | Saves the readings kept on this computer as a CSV file where you choose.                                                                            |
 | Keyboard shortcut       | On       | Win+Shift+H, or Ctrl+Alt+H when the first is taken. The panel shows which one is active.                                                            |
 | Plan colours            | On       | Tints each service with the colour of its plan.                                                                                                     |
 | Update frequency        | Adaptive | Adaptive follows activity in the services' own tools. 2, 5 or 15 minutes are fixed schedules.                                                       |
@@ -285,6 +306,21 @@ app saved last, colours it and exits, without starting the app or making a
 request. The Store version is started through the `limvo.exe` alias it
 registers.
 
+**For other programs.** With _Share with other apps_ on, every reading is
+saved as `status.json` beside the settings: for each account its state,
+plan id and every limit with its percentage, reset time and period length,
+and no folders, tokens or error details. `limvo.exe --status` prints the same
+JSON with `"running"` added, and exits with 0 while Limvo runs with fresh
+readings and 1 otherwise. Limvo is a Windows app without a console, so read
+its output through a pipe:
+
+```powershell
+limvo.exe --status | ConvertFrom-Json
+```
+
+The Store version keeps its files inside its package, out of other
+programs' reach: use the command there.
+
 > **These endpoints are undocumented.** Their owners can change them at any
 > time. Limvo tolerates missing and new fields, keeps showing the last good
 > reading when a refresh fails, and says so in the flyout, but a larger change
@@ -335,6 +371,11 @@ registers.
   your own is never replaced, and a file that is not plain JSON is left
   alone. Turning the switch off removes only Limvo's own entry, and the
   saved line with it.
+- `status.json` is written only while _Share with other apps_ is on, with
+  the numbers the flyout shows and nothing about sign-ins, folders or
+  errors. It is marked as stopped when Limvo quits and removed when the
+  switch goes off. _Export history_ writes only where you choose in the
+  save dialog; the interface never names a path.
 - Copilot is read with the GitHub CLI's token, sent only to `api.github.com`.
   Like every other sign-in, Limvo only reads it.
 - Everything that touches credentials, the network and the system lives in the
@@ -343,7 +384,8 @@ registers.
   [`src-tauri/src/commands.rs`](src-tauri/src/commands.rs).
 - Logs: `%LOCALAPPDATA%\io.github.michu1810.limvo\logs`. Settings:
   `%APPDATA%\io.github.michu1810.limvo\settings.json`, and beside them
-  `statusline.json`, the line for Claude Code's status line while it is on.
+  `statusline.json`, the line for Claude Code's status line while it is on,
+  and `status.json`, the readings for other programs while that is on.
 
 Found a security problem? Please follow [SECURITY.md](SECURITY.md) instead of
 opening a public issue.

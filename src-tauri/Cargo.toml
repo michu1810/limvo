@@ -1,6 +1,6 @@
 [package]
 name = "limvo"
-version = "0.6.1"
+version = "0.7.0"
 description = "See how much of your AI plan is left, right in the Windows taskbar."
 authors = ["Limvo contributors"]
 license = "MIT"
@@ -34,11 +34,10 @@ log = "0.4.35"
 memchr = "2.8.3"
 notify = "8.2.1"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
-resvg = { version = "0.49.0", default-features = false }
 rusqlite = { version = "0.41.1", features = ["bundled"] }
 ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = { version = "1.0.154", features = ["preserve_order"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 tauri = { version = "2.12.5", features = ["tray-icon"] }
 tauri-plugin-autostart = "2.5.1"
 tauri-plugin-dialog = "2.8.4"

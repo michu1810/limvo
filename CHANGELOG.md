@@ -6,6 +6,49 @@ All notable changes to Limvo are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
+### Added
+
+- Session reset: a notification when a five-hour session that got to 80%
+  or more is over, so you know you can get back to work. Claude stops
+  reporting a session once it lapses, so Limvo goes by its reset time and
+  reads again right after it.
+- Period summary: the notification that a week or month reset now says how
+  it went, with its peak, the average peak of the periods before and, for
+  an account whose tab you opened during the period, the project most of
+  its Claude Code or Codex work went into. With the
+  summary on, every period that saw any use is summed up, not only the busy
+  ones.
+- Quiet hours: no notifications between two hours you choose, past midnight
+  if you like, and a switch per service to keep one service quiet.
+- What the past periods say about the plan, as a plain count under them:
+  how many of the last weeks or months reached the limit, or stayed under
+  half of it.
+- API cost estimate: an opt-in row under the projects with what the period's
+  Claude Code work would cost at the API's list prices, and each project's
+  part of it in its tooltip.
+- Share with other apps: an opt-in `status.json` next to the settings with
+  every service's limits, and `limvo.exe --status`, which prints it as JSON
+  for scripts and widgets and exits with 1 when Limvo is not running.
+- Export history: the readings kept on this computer as a CSV file, saved
+  where you choose.
+
+### Changed
+
+- On a plan whose main limit is the five-hour session, its reset is now
+  announced by _Session reset_ (on time, even when the service stops
+  reporting the session) instead of as a main limit, and follows that switch.
+- The tray icon is always the Limvo mark, its meter showing the main limit.
+  With Claude's logo in the package it used to show that logo instead, which
+  looked like Claude's own app and stopped following the readings.
+
+### Security
+
+- Updated `serde_json` to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650,
+  RUSTSEC-2026-0659), and `serde` to 1.0.230 and `pin-project-lite` to
+  0.2.19, whose earlier versions were yanked.
+
 ## [0.6.1] - 2026-11-29
 
 ### Fixed
